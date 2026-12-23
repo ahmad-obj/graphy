@@ -1,0 +1,50 @@
+{
+  "size": [
+    1280,
+    720
+  ],
+  "fps": 30,
+  "shots": [
+    {
+      "src": "../rhythm.mp4",
+      "seconds": 2.066667
+    },
+    {
+      "src": "../rhythm.mp4",
+      "in": 2.066667,
+      "seconds": 1.933333
+    },
+    {
+      "src": "../rhythm.mp4",
+      "in": 4,
+      "seconds": 2.5
+    }
+  ],
+  "audio": [
+    {
+      "src": "../voice.wav",
+      "at": 0.5,
+      "gain": 1.8
+    },
+    {
+      "src": "../bed.wav",
+      "at": 0,
+      "gain": 0.17
+    },
+    {
+      "src": "../knock.wav",
+      "at": 2.066,
+      "gain": 0.32
+    },
+    {
+      "src": "../air.wav",
+      "at": 3.5,
+      "gain": 0.18
+    },
+    {
+      "src": "../rise.wav",
+      "at": 5,
+      "gain": 0.12
+    }
+  ]
+}

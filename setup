@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+GRAPHY_ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$GRAPHY_ROOT"
+
+usage() {
+  cat <<'EOF'
+Graphy Studio Setup Wizard
+
+Usage:
+  ./setup                Interactive setup wizard (asks what components you want)
+  ./setup --core         Install only Core Studio (Python .venv + Node/Remotion/HyperFrames/GSAP)
+  ./setup --with-ai      Add local AI models (~678 MB: Kokoro TTS, Whisper, CLIP, wav2vec2, MiniLM, OCR, YuNet)
+  ./setup --with-sfx     Add CC0 SFX & ambient field packs (~93 MB)
+  ./setup --with-libs    Add Opus Motion Library & Video Shotcraft (~92 MB source/assets)
+  ./setup --all          Install Core + AI models + CC0 sound packs + Motion libraries
+  ./setup --check        Inspect installed components without downloading anything
+  ./setup --yes          Skip confirmation prompts (safe for scripts and AI agents)
+EOF
+}
+
+CORE=0
+WITH_AI=0
+WITH_SFX=0
+WITH_LIBS=0
+YES=0
+CHECK_ONLY=0
+HAS_FLAGS=0
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --core) CORE=1; HAS_FLAGS=1 ;;
+    --with-ai) CORE=1; WITH_AI=1; HAS_FLAGS=1 ;;
+    --with-sfx) CORE=1; WITH_SFX=1; HAS_FLAGS=1 ;;
+    --with-libs) CORE=1; WITH_LIBS=1; HAS_FLAGS=1 ;;
+    --all) CORE=1; WITH_AI=1; WITH_SFX=1; WITH_LIBS=1; HAS_FLAGS=1 ;;
+    --yes|-y) YES=1 ;;
+    --check) CHECK_ONLY=1; HAS_FLAGS=1 ;;
+    --help|-h) usage; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
+  esac
+  shift
+done
+
+if [[ "$CHECK_ONLY" -eq 1 ]]; then
+  exec ./studio doctor --deep
+fi
+
+check_prereqs() {
+  local missing=()
+  for bin in ffmpeg ffprobe node npm; do
+    command -v "$bin" >/dev/null 2>&1 || missing+=("$bin")
+  done
+  if ! command -v uv >/dev/null 2>&1 && ! command -v python3 >/dev/null 2>&1; then
+    missing+=("python3 (3.12+)")
+  fi
+  if [[ ${#missing[@]} -gt 0 ]]; then
+    echo "Missing required system tools: ${missing[*]}"
+    echo "See README.md -> Installation Guide to install system prerequisites first."
+    exit 2
+  fi
+}
+
+ask_yn() {
+  local prompt="$1" default="${2:-Y}" reply
+  if [[ "$default" == "Y" ]]; then
+    read -r -p "$prompt [Y/n] " reply
+    [[ -z "$reply" || "$reply" =~ ^[Yy] ]]
+  else
+    read -r -p "$prompt [y/N] " reply
+    [[ "$reply" =~ ^[Yy] ]]
+  fi
+}
+
+if [[ "$HAS_FLAGS" -eq 0 ]]; then
+  if [[ ! -t 0 ]]; then
+    echo "Non-interactive shell detected. Pass explicit setup flags instead of running interactively:"
+    echo "  ./setup --core --yes      (fast core editing & motion)"
+    echo "  ./setup --all --yes       (full studio with AI models, CC0 sounds & motion libraries)"
+    exit 2
+  fi
+
+  echo "============================================================"
+  echo "  Graphy Studio — Setup Wizard"
+  echo "============================================================"
+  echo ""
+  check_prereqs
+  echo "Core prerequisites detected (ffmpeg, ffprobe, node, npm)."
+  echo ""
+  echo "Choose how you want to set up Graphy Studio:"
+  echo "  1) Full Studio (Recommended) — Core + AI models (~678 MB) + CC0 sounds (~93 MB) + Motion libraries"
+  echo "  2) Core Only (~fast)         — FFmpeg timeline, Remotion, HyperFrames/GSAP & QA checks"
+  echo "  3) Custom                    — Pick individual packs step by step"
+  echo "  4) Exit without installing"
+  echo ""
+  read -r -p "Select [1-4] (default 1): " choice
+  choice="${choice:-1}"
+  case "$choice" in
+    1) CORE=1; WITH_AI=1; WITH_SFX=1; WITH_LIBS=1 ;;
+    2) CORE=1 ;;
+    3)
+      CORE=1
+      echo ""
+      ask_yn "Install local AI models? (~678 MB: Kokoro TTS, Whisper, CLIP search, CTC align, OCR, YuNet)" "Y" && WITH_AI=1 || true
+      ask_yn "Install CC0 sound effects & ambient packs? (~93 MB: 1,450 SFX + 13 field beds)" "Y" && WITH_SFX=1 || true
+      ask_yn "Install Opus Motion Library & Video Shotcraft? (616 motions + 124 shot cards)" "Y" && WITH_LIBS=1 || true
+      ;;
+    4) echo "Setup cancelled. Nothing was installed."; exit 0 ;;
+    *) echo "Invalid selection: $choice" >&2; exit 2 ;;
+  esac
+
+  echo ""
+  echo "Plan:"
+  echo "  - Core Studio (Python .venv + npm packages): YES"
+  echo "  - AI Models (~678 MB): $([[ $WITH_AI -eq 1 ]] && echo YES || echo skip)"
+  echo "  - CC0 Sound Packs (~93 MB): $([[ $WITH_SFX -eq 1 ]] && echo YES || echo skip)"
+  echo "  - Motion Libraries (Opus + Shotcraft): $([[ $WITH_LIBS -eq 1 ]] && echo YES || echo skip)"
+  echo ""
+  if ! ask_yn "Proceed with installation?" "Y"; then
+    echo "Setup cancelled."
+    exit 0
+  fi
+else
+  check_prereqs
+  if [[ "$YES" -eq 0 && -t 0 ]]; then
+    echo "About to install: core=$([[ $CORE -eq 1 ]] && echo yes || echo no), ai=$([[ $WITH_AI -eq 1 ]] && echo yes || echo no), sfx=$([[ $WITH_SFX -eq 1 ]] && echo yes || echo no), libs=$([[ $WITH_LIBS -eq 1 ]] && echo yes || echo no)"
+    if ! ask_yn "Continue?" "Y"; then
+      echo "Setup cancelled."
+      exit 0
+    fi
+  fi
+fi
+
+[[ "$CORE" -eq 1 ]] && ./bootstrap --core
+[[ "$WITH_AI" -eq 1 ]] && ./bootstrap --models-only && ./setup-extras --ocr-only
+[[ "$WITH_SFX" -eq 1 ]] && ./setup-extras --audio-only
+[[ "$WITH_LIBS" -eq 1 ]] && ./bootstrap --libs
+
+echo ""
+echo "Setup complete! Running health check..."
+./studio doctor

@@ -1,0 +1,60 @@
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>Graphy • Beat cut</title>
+<style>
+*{box-sizing:border-box}body{background:#15161d;color:#fbf6ea;font:700 22px Lato,sans-serif;margin:0}main{margin:auto;max-width:630px;padding:32px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:40px;margin:0}button,input,.open{font:inherit;color:inherit;border:0;border-radius:10px;background:#2c2e3b;padding:14px;cursor:pointer}input{display:block;width:100%;margin-top:10px;font-size:29px}label{flex:1;font-size:18px;color:#c8cada}input,.open{color:#fff}.open{flex:none}canvas{display:block;width:100%;margin:14px 0 20px;cursor:crosshair}#state{color:#b6acff;margin:30px 0 8px}button{flex:1}button.on,#save{background:#d4fb75;color:#13191b}.row{margin:20px 0}#note{color:#c8cada;font-size:18px;min-height:23px}button:disabled{opacity:.45}button:focus-visible,input:focus{outline:3px solid #ff815c}
+@media(max-width:520px){main{padding:14px}h1{font-size:27px}button,.open,label,#note{font-size:15px}button,.open,input{padding:10px}input{font-size:18px}.row{gap:6px}label{min-width:0}}
+</style>
+<main><header><h1>Beat cut</h1><label class=open>Open music<input id=file hidden style="display:none" type=file accept="audio/*"></label></header>
+<div id=state>Load an isolated music stem</div>
+<canvas id=wave width=1132 height=368></canvas>
+<div class=row><label>Reveal · sec<input id=at type=number step=.001 value="1.000" min=0></label><label>Tempo · BPM<input id=bpm type=number value=120 min=1></label><label>Fade · ms<input id=fade type=number value=0 min=0 max=100></label></div>
+<div class=row><button id=plain class=on>Original</button><button id=drop>Mute one beat</button></div>
+<div class=row><button id=play disabled>▶ Preview</button><button id=save disabled>Save WAV</button></div>
+<div id=note>Choose a music file from your device.</div></main>
+<script>
+const $=id=>document.getElementById(id)
+let src,ctx,node,cut=false,result,version=0
+function stop(){if(node){node.stop();node=null}}
+function draw(){
+stop();$('save').disabled=$('play').disabled=true;result=null
+if(!src)return
+const t=+$('at').value,d=60/+$('bpm').value,f=+$('fade').value/1000,r=src.sampleRate
+const canvas=$('wave'),g=canvas.getContext('2d'),w=canvas.width,h=canvas.height
+g.fillStyle='#232430';g.fillRect(0,0,w,h)
+if(!$('fade').value||!(d>0&&t>=d&&t<src.duration&&f>=0&&f<=Math.min(.1,d/2))){$('note').textContent='Check marker, tempo and fade. Allow a full beat before the marker.';return}
+const a=Math.round((t-d)*r),b=Math.round(t*r),n=Math.round(f*r)
+result=ctx.createBuffer(src.numberOfChannels,src.length,r)
+for(let j=0;j<src.numberOfChannels;j++){
+ const x=result.getChannelData(j);x.set(src.getChannelData(j))
+ if(cut){
+ x.fill(0,a,b)
+ for(let k=0;k<n;k++){if(a-k-1>=0)x[a-k-1]*=k/n;if(b+k<x.length)x[b+k]*=k/n}
+ }}
+const x=result.getChannelData(0),other=result.getChannelData(result.numberOfChannels-1),px=w/src.length
+g.fillStyle='#56442f';g.fillRect(a*px,0,(b-a)*px,h)
+for(let i=0;i<w;i+=6){
+ let peak=0;for(let k=Math.floor(i/px);k<Math.min(x.length,(i+6)/px);k++)peak=Math.max(peak,Math.abs(x[k]),Math.abs(other[k]))
+ g.fillStyle=i>b*px?'#d4fb75':'#b6acff';g.fillRect(i,h/2-peak*188,4,Math.max(3,peak*376))}
+g.fillStyle='#ff815c';g.fillRect(b*px-3,0,6,h)
+$('state').textContent='MUSIC     /     '+(cut?'ONE BEAT OUT':'CONTINUOUS')
+$('note').textContent=(t-d).toFixed(3)+' — '+t.toFixed(3)+' s     /     '+Math.round(d*1000)+' ms before reveal'
+$('play').disabled=$('save').disabled=false
+}
+$('file').onchange=async e=>{
+ const load=++version;stop();src=null;draw();$("state").textContent="Loading music…"
+ try{ctx??=new AudioContext({sampleRate:48000});const audio=await ctx.decodeAudioData(await e.target.files[0].arrayBuffer());if(load!==version)return;src=audio
+ if(src.numberOfChannels>2)throw Error()
+ $('at').value=(src.duration/2).toFixed(3);draw()}catch{if(load!==version)return;src=null;$('state').textContent='Load an isolated music stem';$('note').textContent='Choose a decodable mono or stereo music file.'}}
+$('wave').onclick=e=>{if(src){$('at').value=(src.duration*e.offsetX/e.target.clientWidth).toFixed(3);draw()}}
+for(const id of ['at','bpm','fade'])$(id).oninput=draw
+for(const id of ['plain','drop'])$(id).onclick=()=>{cut=id==='drop';$('drop').classList.toggle('on',cut);$('plain').classList.toggle('on',!cut);draw()}
+$('play').onclick=async()=>{stop();await ctx.resume();if(!result)return;node=ctx.createBufferSource();node.buffer=result;node.connect(ctx.destination);node.start(0,Math.max(0,+$('at').value-60/+$('bpm').value-1),60/+$('bpm').value+2.5)}
+function wav(){
+ const a=result,c=a.numberOfChannels,size=a.length*c*2,b=new ArrayBuffer(44+size),v=new DataView(b)
+ function str(i,s){for(const l of s)v.setUint8(i++,l.charCodeAt(0))}
+ str(0,'RIFF');str(8,'WAVEfmt ');str(36,'data')
+ for(const [i,x] of [[4,size+36],[16,16],[24,a.sampleRate],[28,a.sampleRate*c*2],[40,size]])v.setUint32(i,x,true)
+ for(const [i,x] of [[20,1],[22,c],[32,c*2],[34,16]])v.setUint16(i,x,true)
+ for(let j=0;j<c;j++){let z=a.getChannelData(j);for(let i=0;i<a.length;i++)v.setInt16(44+(i*c+j)*2,Math.round(Math.min(1,Math.max(-1,z[i]))*32767),true)}
+ return b}
+$('save').onclick=()=>{const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([wav()],{type:'audio/wav'}));link.download=cut?'gap.wav':'original.wav';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}
+</script>

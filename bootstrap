@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+GRAPHY_ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$GRAPHY_ROOT"
+
+export UV_CACHE_DIR="${UV_CACHE_DIR:-$GRAPHY_ROOT/.cache/uv}"
+export npm_config_cache="${npm_config_cache:-$GRAPHY_ROOT/.cache/npm}"
+mkdir -p "$GRAPHY_ROOT/.cache"
+
+SHOTCRAFT_COMMIT="1315efef7316cbcdb0c8a4233afbd3ac25d577f3"
+OPUS_COMMIT="7bde15aa904671fb0a1a06c2d88e7012dbab2069"
+
+install_core() {
+  echo "[core] Installing Node packages..."
+  npm ci --ignore-scripts
+
+  echo "[core] Setting up Python virtual environment..."
+  if command -v uv >/dev/null 2>&1; then
+    uv venv --python 3.12 --allow-existing
+    uv pip sync requirements.lock
+  else
+    local py
+    py="$(command -v python3.12 || command -v python3)"
+    if [[ -z "$py" ]]; then
+      echo "Missing python3.12 or uv." >&2
+      exit 2
+    fi
+    [[ -d .venv ]] || "$py" -m venv .venv
+    .venv/bin/pip install --upgrade pip
+    .venv/bin/pip install -r requirements.lock
+  fi
+}
+
+install_models() {
+  echo "[ai] Fetching and verifying pinned models (research/model-files.tsv)..."
+  local sha_cmd="sha256sum"
+  command -v sha256sum >/dev/null 2>&1 || sha_cmd="shasum -a 256"
+
+  while IFS=$'\t' read -r digest path url; do
+    [[ -z "$digest" ]] && continue
+    path="${path/cache\/models\//models/}"
+    path="${path/cache\/hyperframes\/tts\//models/}"
+    mkdir -p "$(dirname "$path")"
+    if [[ ! -f "$path" ]]; then
+      curl --fail --location --retry 2 "$url" -o "$path.part"
+      printf '%s  %s\n' "$digest" "$path.part" | $sha_cmd -c -
+      mv "$path.part" "$path"
+    fi
+    printf '%s  %s\n' "$digest" "$path" | $sha_cmd -c -
+  done < research/model-files.tsv
+}
+
+install_libs() {
+  echo "[libs] Installing Video Shotcraft..."
+  if [[ ! -d library/shotcraft/references ]]; then
+    rm -rf library/shotcraft
+    git clone --filter=blob:none --sparse https://github.com/Vincentwei1021/video-shotcraft.git library/shotcraft
+    git -C library/shotcraft sparse-checkout set references SKILL.md README.md LICENSE
+    git -C library/shotcraft checkout --detach "$SHOTCRAFT_COMMIT"
+    rm -rf library/shotcraft/.git
+  fi
+
+  echo "[libs] Installing Opus Motion Library..."
+  if [[ ! -f library/opus/cli/mgl.mjs ]]; then
+    rm -rf library/opus
+    git clone --depth 1 https://github.com/GovinduSasanka/opus-motion-library.git library/opus
+    if git -C library/opus fetch --depth 1 origin "$OPUS_COMMIT" 2>/dev/null; then
+      git -C library/opus checkout --detach "$OPUS_COMMIT"
+    fi
+    rm -rf library/opus/.git
+    npm --prefix library/opus ci --ignore-scripts
+  fi
+}
+
+usage() {
+  cat <<'EOF'
+Usage: ./bootstrap [--core | --models-only | --libs | --all]
+EOF
+}
+
+if [[ $# -eq 0 || ${1:-} == "--all" ]]; then
+  install_core
+  install_libs
+  install_models
+  ./studio doctor
+elif [[ $# -eq 1 && "$1" == "--core" ]]; then
+  install_core
+elif [[ $# -eq 1 && "$1" == "--models-only" ]]; then
+  install_models
+elif [[ $# -eq 1 && "$1" == "--libs" ]]; then
+  install_libs
+elif [[ $# -eq 1 && ( "$1" == "--help" || "$1" == "-h" ) ]]; then
+  usage
+else
+  usage >&2
+  exit 2
+fi

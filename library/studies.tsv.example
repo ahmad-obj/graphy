@@ -1,0 +1,6 @@
+# Graphy Reference Studies Example
+# Copy this file to library/studies.tsv after indexing authorized clips with:
+#   ./studio study-dir /path/to/your/clips S
+# Format (tab-separated):
+#   ID	START-END	space separated tags	Visual observation	Transferable principle
+S01	0-4.5	product macro lighting reveal	Close edge highlight sweeps across brushed surface before pull-back.	Keep one consistent key-light edge across finish cuts.

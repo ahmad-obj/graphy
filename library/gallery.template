@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Graphy • Reference desk</title>
+<style>
+*{box-sizing:border-box}body{background:#161818;color:#f4f1e9;margin:4vw;font:16px system-ui}header{display:flex;flex-wrap:wrap;align-items:baseline;gap:1em}h1{font:normal clamp(42px,7vw,96px) Georgia;letter-spacing:-.055em;margin:0 auto 0 0}b,small,a{color:#c6ee82}button,input{border:1px solid #525550;color:inherit;background:transparent;padding:12px 18px;border-radius:2px;font:inherit;cursor:pointer}input{flex:auto;min-width:130px}nav{display:flex;gap:8px;flex-wrap:wrap;margin:32px 0}button:hover,.on{background:#c6ee82;color:#161818}main{display:grid;gap:30px 24px;grid-template-columns:repeat(auto-fit,minmax(min(410px,100%),1fr))}article{border-top:1px solid #515553;padding-top:15px;max-width:800px}img{width:100%;display:block;margin-bottom:16px}h2{font:500 22px system-ui;margin:.3em 0}p{color:#bec2bf;line-height:1.5}code{overflow-wrap:anywhere}footer{padding:30px 0}
+</style>
+<header><h1>Reference desk</h1><b>GRAPHY / 01</b></header>
+<nav><input type=search placeholder="Search titles, tags, techniques…" aria-label="Search"><button class=on>Motion</button><button>Titles</button><button>Shots</button><button>Direction</button></nav>
+<p id=count></p><main></main><footer><button id=more>More results ↓</button><p>Motion strips from Opus Motion Library. Shot recipes from Video Shotcraft. Title links from Art of the Title. Check individual rights before reuse.</p></footer>
+<script>
+const rows=DATA_HERE,main=document.querySelector('main'),input=document.querySelector('input'),more=document.querySelector('#more');
+let tab='Motion',limit=24;
+function add(parent,tag,text){let el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+function draw(){let q=input.value.toLowerCase().trim().split(/\s+/),hits=rows.filter(r=>r[0]===tab&&q.every(s=>r.join(' ').toLowerCase().includes(s)));main.replaceChildren();document.querySelector('#count').textContent=hits.length+' matches';more.hidden=hits.length<=limit;
+for(let [type,title,img,key,tags,desc] of hits.slice(0,limit)){
+let el=add(main,'article','');if(img){let pic=add(el,'img','');pic.loading='lazy';pic.alt=title+' sequence';pic.src=img}
+add(el,'small',tags);add(el,'h2',title);add(el,'p',desc);
+if(type==='Motion')add(el,'code','./studio recipe '+key);
+else if(key){let link=add(el,'a','Open source ↗');link.href=key;link.target='_blank';link.rel='noopener noreferrer'}}}
+for(let b of document.querySelectorAll('nav button'))b.onclick=()=>{document.querySelector('.on').classList.remove('on');b.classList.add('on');tab=b.textContent;limit=24;draw()};
+input.oninput=()=>{limit=24;draw()};more.onclick=()=>{limit+=24;draw()};draw()
+</script>

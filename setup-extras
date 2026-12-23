@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+GRAPHY_ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$GRAPHY_ROOT"
+
+MODE="${1:-all}"
+
+install_ocr() {
+  echo "[ocr] Fetching Tesseract English traineddata..."
+  local sha_cmd="sha256sum"
+  command -v sha256sum >/dev/null 2>&1 || sha_cmd="shasum -a 256"
+  mkdir -p models/ocr
+  if [[ ! -f models/ocr/eng.traineddata ]] || ! $sha_cmd -c research/ocr.sha256 >/dev/null 2>&1; then
+    curl -fLsS --retry 2 https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/eng.traineddata -o models/ocr/eng.part
+    sed 's/eng\.traineddata/eng.part/' research/ocr.sha256 | $sha_cmd -c -
+    mv models/ocr/eng.part models/ocr/eng.traineddata
+  fi
+  .venv/bin/python -c "from perception import OCR; reader=OCR(); reader.close()" || echo "Note: OCR shared library not loaded; install system tesseract-ocr/libtesseract5 to enable OCR."
+}
+
+install_audio() {
+  echo "[sfx] Fetching CC0 SFX & Freesound field packs..."
+  .venv/bin/python fetch_sfx.py
+  .venv/bin/python fetch_field.py
+}
+
+case "$MODE" in
+  all) install_ocr; install_audio ;;
+  --ocr-only) install_ocr ;;
+  --audio-only) install_audio ;;
+  *) echo "Usage: ./setup-extras [all|--ocr-only|--audio-only]" >&2; exit 2 ;;
+esac

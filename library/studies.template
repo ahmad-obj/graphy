@@ -1,0 +1,21 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Graphy / Motion studies</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141516;color:#f7f8ef;font:16px/1.48 system-ui}header,main{width:min(1440px,92%);margin:auto}header{padding:42px 0 24px}h1{margin:0;font:clamp(42px,6vw,88px)/1.15 Georgia;letter-spacing:-.045em}small,aside{color:#bbf578;font:14px monospace}input,button{background:#212326;border:1px solid #50545a;color:inherit;padding:12px;font:inherit}button{cursor:pointer}button:hover,button:focus{color:#bbf578}input{width:min(100%,520px)}main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4vw}section{align-self:start;position:sticky;top:10px;background:#141516}video{width:100%;height:44vh;background:#050606}article{border-top:1px solid #50545a;padding:20px 0}h2{font-size:20px;margin:8px 0}[hidden]{display:none!important}img{display:block;max-width:100%;margin:12px 0}p{max-width:74ch;color:#d3d5d5}footer{margin:28px 4%}@media(max-width:790px){main{display:block}section{position:relative}video{height:38vh}}
+</style>
+<header><small>GRAPHY / PRIVATE REFERENCE DESK</small><h1>Motion studies</h1><p>Search a technique. Click a strip to loop the source range. Samples are 200 ms apart in the index. Green traces show audio energy.</p><input id=q type=search placeholder="Try typography, match cut, SaaS or I04" aria-label="Filter studies"> <span id=total></span></header>
+<main><section><img hidden id=still style="max-height:44vh;margin:auto"><video controls playsinline muted></video><button id=loop>Loop on</button> <button id=slow>1× speed</button><h2 id=title></h2><aside id=range></aside><p id=obs></p><div id=lesson></div></section><div id=list></div></main><footer>Local study only. Original files stay in Downloads. If the browser cannot decode a file, use its timestamp in a local player.</footer>
+<script>
+const data=DATA_HERE,video=document.querySelector('video'),el=id=>document.getElementById(id);let current,repeat=true
+function pick(r,play){current=r;video.pause();video.hidden=!!r.still;el('still').hidden=!r.still;el('slow').hidden=el('loop').hidden=!!r.still;if(r.still){el('still').src=r.url}else{video.src=r.url;video.currentTime=r.a;}el('title').textContent=r.title;el('range').textContent=r.key+(r.still?' / still':' / '+r.span+' s');el('obs').textContent=r.seen;el('lesson').textContent=r.use;if(play&&!r.still)video.play().catch(()=>{})}
+video.ontimeupdate=()=>{if(repeat&&current&&!current.still&&video.currentTime>=current.b)video.currentTime=current.a}
+el('loop').onclick=()=>{repeat=!repeat;el('loop').textContent=repeat?'Loop on':'Loop off'}
+el('slow').onclick=()=>{video.defaultPlaybackRate=video.playbackRate=video.playbackRate===1?.5:1;el('slow').textContent=video.playbackRate+'× speed'}
+function draw(){let terms=el('q').value.toLowerCase().split(/\s+/),hits=data.filter(r=>terms.every(t=>[r.key,r.title,r.tags,r.seen,r.use].join(' ').toLowerCase().includes(t)));el('total').textContent=hits.length+' studies';el('list').replaceChildren()
+for(const r of hits){let a=document.createElement('article'),b=document.createElement('button'),im=document.createElement('img'),h=document.createElement('h2');h.textContent=r.tags;b.textContent=r.key+(r.still?' / still':'  /  '+r.span+'s  ▶');im.src=r.strip;im.alt=r.seen;im.loading='lazy';b.append(im);b.onclick=()=>pick(r,true);a.append(h,b);el('list').append(a)}}
+function jump(){
+ const match=data.find(r=>!r.still && '#'+r.key+'@'+r.a===location.hash)
+ if(match||data.length)pick(match||data[0],false)
+}
+el('q').oninput=draw;draw();jump()
+window.addEventListener('hashchange',jump)
+</script>

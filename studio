@@ -1,0 +1,216 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Resolve directory even if invoked via symlink
+SOURCE="${BASH_SOURCE[0]}"
+while [[ -L "$SOURCE" ]]; do
+  DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+GRAPHY_ROOT="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+export GRAPHY_CALLER_PWD="$PWD"
+cd "$GRAPHY_ROOT"
+
+find_browser() {
+  local cand
+  for cand in "${GRAPHY_BROWSER:-}" "${CHROME_PATH:-}"; do
+    if [[ -n "$cand" && -x "$cand" ]]; then
+      printf '%s\n' "$cand"
+      return 0
+    fi
+  done
+  for cand in chromium chromium-browser google-chrome google-chrome-stable; do
+    if command -v "$cand" >/dev/null 2>&1; then
+      command -v "$cand"
+      return 0
+    fi
+  done
+  for cand in \
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+    "/Applications/Chromium.app/Contents/MacOS/Chromium"; do
+    if [[ -x "$cand" ]]; then
+      printf '%s\n' "$cand"
+      return 0
+    fi
+  done
+  return 1
+}
+
+BROWSER_BIN="$(find_browser || true)"
+export PATH="$GRAPHY_ROOT/node_modules/.bin:$PATH"
+export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$GRAPHY_ROOT/.cache}"
+export HF_HOME="${HF_HOME:-$GRAPHY_ROOT/.cache/hf}"
+export NUMBA_CACHE_DIR="${NUMBA_CACHE_DIR:-$GRAPHY_ROOT/.cache/numba}"
+export HYPERFRAMES_NO_TELEMETRY=1
+export DO_NOT_TRACK=1
+export HYPERFRAMES_BROWSER_PATH="$BROWSER_BIN"
+export HYPERFRAMES_EXTRACT_CACHE_DIR="${HYPERFRAMES_EXTRACT_CACHE_DIR:-$GRAPHY_ROOT/.cache/hf-extract}"
+export GRAPHY_BROWSER="$BROWSER_BIN"
+mkdir -p "$GRAPHY_ROOT/.cache/home"
+export HOME="${GRAPHY_HOME_ISOLATE:-$GRAPHY_ROOT/.cache/home}"
+
+if [[ $# -eq 0 || ${1:-} == "--help" || ${1:-} == "-h" || ${1:-} == "help" ]]; then
+  cat <<'EOF'
+Graphy Studio — AI video editing, motion graphics, sound & QA harness
+
+Setup & Diagnostics:
+  ./setup                               Interactive installation wizard (--core | --all | --yes)
+  ./studio doctor [--deep] [--strict]   Check local binaries, packages, and optional AI models
+
+Project & Direction:
+  ./studio init DIR                     Scaffold a fresh project workspace (edit.json, brief.md, review.md)
+  ./studio brief "INTENT..."            Route by format/genre and checklist
+  ./studio decision TOPIC               Editorial/motion decision card (rhythm, camera, type, color, ...)
+  ./studio new DIR FILE...              Create edit.json from source video files
+
+Footage & Scouting:
+  ./studio inspect|proxy|sheet|scenes|beats FILE
+  ./studio prepare FILE...              Quick duration, sheet, and scene cuts
+  ./studio scan FILE [STEP START LEN]   OCR + optical flow index
+  ./studio select "QUERY" FILE ...      Text/transcript/motion candidate search
+  ./studio scout [--scan] QUERY FILE [START LEN STEP WORDS.json]
+  ./studio visual "QUERY" FILE...       CLIP semantic frame search (requires AI models)
+  ./studio mark FILE START END LABEL    Save verified local timestamp observation
+
+Edit, Reframe, Track & Composite:
+  ./studio preview|export EDIT [FIRST LAST]
+  ./studio swap|insert|multicam|variant|portrait|retime|cover ...
+  ./studio ripple|stabilize|grade|compare|style|sidecar ...
+  ./studio trace|applytrack|attach|layer|scope|manifest|relink ...
+
+Motion & 3D:
+  ./studio stage SCENE.json OUT_DIR [draft|master]   Blender Cycles straight-alpha pass
+  ./studio film OUT.mp4 [--props=FILE.json]          Render built-in Remotion composition
+  ./studio bake TRACKS.json OUT.json                 Bake frame-accurate curve tracks
+  ./studio remotion ... | ./studio hyperframes ... | ./studio opus ... | ./studio recipe ID
+
+Sound, Speech & Captions:
+  ./studio voice TEXT.txt OUT.wav [VOICE]            Kokoro offline TTS (requires AI models)
+  ./studio words FILE [MODEL]                        Whisper word timestamps (requires AI models)
+  ./studio captions WORDS.json OUT.srt [MAX_WORDS]
+  ./studio align|cuecheck|dialogue|pauses|duck|repair|matchlevel|accents|soften|spot|cue
+  ./studio sounds "QUERY" | ./studio audition "QUERY"
+
+QA & Delivery:
+  ./studio preflight EDIT | ./studio audit MP4 [REF EXPECTED_MS]
+  ./studio delivery EDIT MASTER [REF EXPECTED_MS] | ./studio review MP4 | ./studio comparecut A B T...
+EOF
+  exit 0
+fi
+
+cmd="${1}"
+
+if [[ "$cmd" == "setup" ]]; then
+  shift
+  exec "$GRAPHY_ROOT/setup" "$@"
+fi
+
+if [[ "$cmd" == "doctor" ]]; then
+  shift
+  if [[ -x "$GRAPHY_ROOT/.venv/bin/python" ]]; then
+    exec "$GRAPHY_ROOT/.venv/bin/python" readiness.py "$@"
+  elif command -v python3 >/dev/null 2>&1; then
+    exec python3 -B readiness.py "$@"
+  fi
+  echo "Missing Python interpreter. Run ./setup first." >&2
+  exit 2
+fi
+
+if [[ ! -x "$GRAPHY_ROOT/.venv/bin/python" && ! "$cmd" =~ ^(film|bake|remotion|hyperframes|opus)$ ]]; then
+  echo "Missing project Python environment (.venv). Run ./setup (or ./setup --core --yes) first." >&2
+  exit 2
+fi
+
+need() {
+  if ! command -v "$1" >/dev/null 2>&1; then
+    echo "Missing '$1' required for '$2'. See README.md for installation." >&2
+    exit 2
+  fi
+}
+
+need_browser() {
+  if [[ -z "$BROWSER_BIN" ]]; then
+    echo "Missing Chromium/Chrome for '$1'. Install chromium or set GRAPHY_BROWSER=/path/to/chrome." >&2
+    exit 2
+  fi
+}
+
+case "$cmd" in
+  cards|explore|breakdown|look|strip|desk|coverage|facets)
+    if [[ ! -f library/studies.tsv ]]; then
+      echo "No local study index found (library/studies.tsv). Index your own authorized media with './studio study-dir DIR' or use './studio brief' and './studio decision'." >&2
+      exit 2
+    fi
+    ;;
+  stage)
+    need blender stage; need node stage; need ffmpeg stage ;;
+  film)
+    need node film; need remotion film; need_browser film ;;
+  bake)
+    need node bake ;;
+  preview|export|delivery|review)
+    need ffmpeg "$cmd"; need ffprobe "$cmd" ;;
+  words)
+    if [[ $# -eq 2 && ! -s models/whisper-tiny.en/model.bin ]]; then
+      echo "Whisper model not installed. Run './setup --with-ai' or pass your own captions/SRT." >&2
+      exit 2
+    fi
+    ;;
+  voice)
+    if [[ ! -s models/models/kokoro-v1.0.onnx ]]; then
+      echo "Kokoro voice model not installed. Run './setup --with-ai' first." >&2
+      exit 2
+    fi
+    ;;
+  opus)
+    if [[ ! -f library/opus/cli/mgl.mjs ]]; then
+      echo "Opus Motion Library is not installed yet. Run './setup --with-libs' first." >&2
+      exit 2
+    fi
+    ;;
+esac
+
+case "$cmd" in
+  stage) shift; exec .venv/bin/python stage.py "$@" ;;
+  scope|comparecut|soften|spot|attach|layer|style|sidecar|grade|compare|trace|applytrack|duck|repair|matchlevel|accents|ripple|stabilize)
+    export OMP_NUM_THREADS=2 OPENCV_FOR_THREADS_NUM=2 OPENBLAS_NUM_THREADS=1
+    exec .venv/bin/python operations.py "$@"
+    ;;
+  mark) shift; exec .venv/bin/python marks.py "$@" ;;
+  scout)
+    shift
+    export OMP_THREAD_LIMIT=1 OPENBLAS_NUM_THREADS=1 OPENCV_FOR_THREADS_NUM=2
+    exec .venv/bin/python scout.py "$@"
+    ;;
+  facets) shift; exec .venv/bin/python facets.py "$@" ;;
+  coverage) shift; exec .venv/bin/python study_audit.py "$@" ;;
+  breakdown) shift; exec .venv/bin/python breakdown.py "$@" ;;
+  refcheck) shift; exec .venv/bin/python refmedia.py "$@" ;;
+  decision) shift; exec .venv/bin/python guide.py "$@" ;;
+  align) shift; exec .venv/bin/python align.py "$@" ;;
+  cuecheck) shift; exec .venv/bin/python cuecheck.py "$@" ;;
+  study-dir) shift; exec .venv/bin/python study.py "$@" ;;
+  bake) shift; exec node motion/bake.mjs "$@" ;;
+  opus)
+    shift
+    need_browser opus
+    export MOTION_STUDIO_BROWSER="$BROWSER_BIN"
+    exec node library/opus/cli/mgl.mjs "$@"
+    ;;
+  remotion)
+    shift
+    exec remotion "$@"
+    ;;
+  hyperframes)
+    shift
+    exec hyperframes "$@"
+    ;;
+  film)
+    shift
+    exec remotion render motion/index.jsx Graphy "$@" --browser-executable="$BROWSER_BIN" --concurrency=2
+    ;;
+  *)
+    exec .venv/bin/python editor.py "$@"
+    ;;
+esac
