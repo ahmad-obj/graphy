@@ -1,32 +1,31 @@
-# Showcase & Proof Works
+# Screening room
 
-These rendered previews demonstrate real outputs produced using Graphy Studio across vertical brand ads, product motion iterations, social recuts, and voice-led tutorials. (Personal project build scripts are excluded; see [examples/](../examples/) for a minimal runnable timeline.)
+[![Drift, Meridian and Helix, playing side by side](editions/reel.webp)](editions/reel.mp4)
 
-## 1. Vertical Brand & Motion Reels (`weberaise/`)
+## Three editable studies
 
-| Preview | Duration / Format | What It Demonstrates |
+The same six seconds play at three scales. Each full clip has 180 frames at 30 fps. The combined preview crops the watch to focus on the face. Individual videos keep the full typography and frame. The films are deliberately silent.
+
+| Watch | Look for | Make it yours |
 |---|---|---|
-| [midnight-v2.mp4](weberaise/midnight-v2.mp4) | 55.9s · 9:16 | Full Urdu voice-led storytelling reel: custom UI mockups (Instagram/WhatsApp/storefront), comic/sticker callouts, timed SFX, and burned-in captions. |
-| [weberaise-waqt-v2.mp4](weberaise/weberaise-waqt-v2.mp4) | 60.0s · 9:16 *(web preview)* | Revised 60s full-length vertical watch-store ad with timed chat choreography, Roman Urdu kinetic phrases, and [weberaise-waqt-v2.ur.srt](weberaise/weberaise-waqt-v2.ur.srt). |
-| [weberaise-short.mp4](weberaise/weberaise-short.mp4) | 19.6s · 9:16 *(web preview)* | Tight social cutdown opening directly on the repeated customer question and jumping to the website payoff ([weberaise-short.ur.srt](weberaise/weberaise-short.ur.srt)). |
-| [weberaise-clean.mp4](weberaise/weberaise-clean.mp4) / [weberaise-review.mp4](weberaise/weberaise-review.mp4) | 35.9s · 9:16 | Clean vs. subtitled/watermarked delivery variants sharing one mastered audio mix ([weberaise.srt](weberaise/weberaise.srt)). |
-| [weberaise-cover.png](weberaise/weberaise-cover.png) | 1080×1920 | Reel cover artwork. |
+| [Drift](editions/drift.mp4) · 900 × 1350 | Foreground pines move faster than distant ridges. Birds cross the rising disc. | [Settings and source](../templates/drift) · change the skyline seed or replace the volume label with an event date. |
+| [Meridian](editions/meridian.mp4) · 1600 × 900 | A macro opens out to a dial. The hand settles before the product lockup. | [Settings and source](../templates/meridian) · tune the sweep and case finish. The product is fictional. |
+| [Helix](editions/helix.mp4) · 1080 × 1080 | A loose cloud resolves into two rotating strands. Perspective changes the brightness and apparent size of the dots. | [Settings and source](../templates/helix) · change the pitch and number of strands. This is an abstract illustration. |
 
-## 2. Studio Iteration & Critique Pilots (`pilots/`)
+After `./setup --art`, run `bash showcase/build projects/edition-01` to render the originals, web encodes, [triptych MP4](editions/reel.mp4) and animated WebP. Requires an FFmpeg build with libwebp_anim for the last step. For one piece use the [starter guide](../STARTER.md).
 
-| Preview | Format | What It Demonstrates |
-|---|---|---|
-| [city-pulse-before.mp4](pilots/city-pulse-before.mp4) → [city-pulse-express.mp4](pilots/city-pulse-express.mp4) | 9:16 social recut | Tightening an unfocused motion study into an 8-second hook-first poll comparison with a 4-frame wipe and 1-beat music drop ([contact sheet](pilots/city-pulse-review.jpg)). |
-| [orbit-v1.mp4](pilots/orbit-v1.mp4) → [orbit-v2.mp4](pilots/orbit-v2.mp4) | 9:16 product film | Moving from a static hardware finish swap (`v1`) to an environment-reactive concept (`v2`, *ORBIT • Sound has gravity*) driven by an 80 BPM score ([contact sheet](pilots/orbit-v2-review.jpg)). |
-| [one-beat-out.mp4](pilots/one-beat-out.mp4) | 16:9 tutorial | Educational edit combining Kokoro offline TTS, captured [beat.html](../beat.html) browser states, and synchronized A/B audio examples. |
+## From the production archive
 
-## 3. Runnable Starter Example (`../examples/`)
+These are finished examples. The source projects and brand assets are outside the starter kit. Check the [media notes](../THIRD_PARTY_NOTICES.md) before reuse.
 
-Run the included self-contained timeline right away after setup:
+| Watch | What to compare |
+|---|---|
+| [City Pulse before](pilots/city-pulse-before.mp4) → [express cut](pilots/city-pulse-express.mp4) · [frames](pilots/city-pulse-review.jpg) | Count how many frames it takes to understand the choice. Watch how the wipe changes the reading time. |
+| [Orbit](pilots/orbit-v2.mp4) · [frames](pilots/orbit-v2-review.jpg) | Track the environmental response to the product between finishes. |
+| [One Beat Out](pilots/one-beat-out.mp4) | Compare what the voice describes with what happens in the [browser demo](../motion/beat.html). |
+| [Midnight](weberaise/midnight-v2.mp4) · [cover](weberaise/weberaise-cover.png) | Follow a customer request through a vertical ad with Urdu narration, UI motion and captions. |
+| [Waqt](weberaise/weberaise-waqt-v2.mp4) · [subtitle file](weberaise/weberaise-waqt-v2.ur.srt) | Check the timing of the store interface, callouts and voice. |
 
-```sh
-./studio preflight examples/cut/edit.json
-./studio preview examples/cut/edit.json
-```
+## Try an editorial change
 
-Or open [examples/press-final.mp4](../examples/press-final.mp4) (HyperFrames/GSAP kinetic study) and [examples/sky.png](../examples/sky.png) (Opus still render).
+With core installed, copy the [example timeline](../examples/cut/edit.json), mute the final picture shot and compare it to the baseline. The independent audio lanes remain active. For a visible change try a new crop with `variant`. Use `scope` and inspect the join into shot three. Keep each edit in its own JSON.

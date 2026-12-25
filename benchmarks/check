@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PYTHONPATH=engine
+for entry in setup setup-extras studio bootstrap; do bash -n "$entry"; done
+node benchmarks/motion.mjs
+for test in publiccheck onboarding routecheck decisions verify compositecheck cuecontrols deliverycheck finishcheck markcheck picturecheck relink soundevents trackcheck; do
+  echo "Checking $test"
+  .venv/bin/python "benchmarks/$test.py" --core
+done

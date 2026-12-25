@@ -23,4 +23,4 @@ For a 60-frame pass at 30 fps on a matching canvas, placement.json can contain `
 
 ## Evidence
 
-Run `PYTHONPATH=. .venv/bin/python benchmarks/stagecheck.py` (requires Blender and Node) to test exact decoded RGBA across ten frames, keyed motion after reopen, overlay compositing, cache reuse, corruption rejection, and OBJ mesh import.
+Run `PYTHONPATH=engine .venv/bin/python benchmarks/stagecheck.py` (requires Blender and Node) to test exact decoded RGBA across ten frames, keyed motion after reopen, overlay compositing, cache reuse, corruption rejection, and OBJ mesh import.

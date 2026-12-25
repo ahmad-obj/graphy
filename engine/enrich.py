@@ -27,7 +27,10 @@ def recipe(key):
     items={v['id']:v for v in json.load(open('library/catalog.json'))}
     if key not in items:raise ValueError('Unknown recipe. Try ./studio refs or '+', '.join(get_close_matches(key,items)))
     v=items[key]
-    print(json.dumps({k:v[k] for k in ['file','useFor','durationInFrames','props','pairsWith']},ensure_ascii=False)[:1800])
+    result = {k:v.get(k) for k in ['file','useFor','durationInFrames','props','pairsWith']}
+    if len(json.dumps(result)) > 1800:
+        result['props'] = 'See library/catalog.json, id=' + key
+    print(json.dumps(result,ensure_ascii=False))
 
 from functools import lru_cache
 @lru_cache(maxsize=1)

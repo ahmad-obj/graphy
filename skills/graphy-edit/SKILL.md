@@ -10,6 +10,8 @@ description: Edit footage in Graphy from vertical social reels and tutorials to 
 - Keep original source footage untouched; work inside `projects/<slug>/` using sibling versions (`edit-v2.json`) and `./studio scope OLD.json NEW.json` for targeted reviews.
 - Preserve speaker qualifiers, negations, and chronology. Never imply false causality with an unrelated reaction shot.
 
+Start with `./studio prepare FILE`. For the reversible edit schema and layer, mask, retime and crop arguments, read only the matching section of docs/techniques.md. Use `./studio start cut projects/SLUG` for a working example. For unstructured footage, make a small selects list with timestamp, evidence and preferred handles before changing the timeline.
+
 ## Key Commands
 - **Direction:** `./studio brief "<genre and intent>"` · `./studio decision <topic>` (see `references/decisions.tsv`, `references/story.md`)
 - **Inspect & scout:** `./studio inspect|prepare FILE` · `./studio select "QUERY" FILE` · `./studio scout "A then B" FILE START LEN STEP` · `./studio visual "DETAIL" FILE...` · `./studio mark FILE START END LABEL`

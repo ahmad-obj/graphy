@@ -1,4 +1,4 @@
-"""Run with PYTHONPATH=. .venv/bin/python benchmarks/stagecheck.py."""
+"""Run with PYTHONPATH=engine .venv/bin/python benchmarks/stagecheck.py."""
 import json, tempfile, subprocess
 from pathlib import Path
 import numpy as np

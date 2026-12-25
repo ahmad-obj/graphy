@@ -14,7 +14,7 @@ def available(key):
     except (OSError,KeyError,ValueError,IndexError):return False
 
 def audit(search=None):
-    sources=sorted(ROOT.glob('[IY][0-9][0-9]/stats.json'))
+    sources=sorted(ROOT.glob('[IYSV][0-9][0-9]/stats.json'))
     if not sources:raise ValueError('No local study media installed')
     candidates={}
     if search:

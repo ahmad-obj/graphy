@@ -10,6 +10,7 @@ Graphy Studio Setup Wizard
 
 Usage:
   ./setup                Interactive setup wizard (asks what components you want)
+  ./setup --art          Just the three Python designs (NumPy and Pillow)
   ./setup --core         Install only Core Studio (Python .venv + Node/Remotion/HyperFrames/GSAP)
   ./setup --with-ai      Add local AI models (~678 MB: Kokoro TTS, Whisper, CLIP, wav2vec2, MiniLM, OCR, YuNet)
   ./setup --with-sfx     Add CC0 SFX & ambient field packs (~93 MB)
@@ -20,6 +21,7 @@ Usage:
 EOF
 }
 
+ART=0
 CORE=0
 WITH_AI=0
 WITH_SFX=0
@@ -30,6 +32,7 @@ HAS_FLAGS=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --art) ART=1; HAS_FLAGS=1 ;;
     --core) CORE=1; HAS_FLAGS=1 ;;
     --with-ai) CORE=1; WITH_AI=1; HAS_FLAGS=1 ;;
     --with-sfx) CORE=1; WITH_SFX=1; HAS_FLAGS=1 ;;
@@ -49,15 +52,19 @@ fi
 
 check_prereqs() {
   local missing=()
-  for bin in ffmpeg ffprobe node npm; do
+  local bins=(ffmpeg ffprobe)
+  if [[ $ART == 0 ]]; then bins+=(node npm); fi
+  for bin in "${bins[@]}"; do
     command -v "$bin" >/dev/null 2>&1 || missing+=("$bin")
   done
-  if ! command -v uv >/dev/null 2>&1 && ! command -v python3 >/dev/null 2>&1; then
-    missing+=("python3 (3.12+)")
+  if ! command -v uv >/dev/null 2>&1 && ! command -v python3.12 >/dev/null 2>&1; then
+    missing+=("python3.12")
   fi
+  if [[ $WITH_LIBS == 1 ]]; then command -v git >/dev/null || missing+=(git); fi
+  if [[ $WITH_AI == 1 || $WITH_SFX == 1 ]]; then command -v curl >/dev/null || missing+=(curl); fi
   if [[ ${#missing[@]} -gt 0 ]]; then
     echo "Missing required system tools: ${missing[*]}"
-    echo "See README.md -> Installation Guide to install system prerequisites first."
+    echo "See README.md to install system prerequisites first."
     exit 2
   fi
 }
@@ -72,6 +79,14 @@ ask_yn() {
     [[ "$reply" =~ ^[Yy] ]]
   fi
 }
+
+if [[ "$ART" == 1 && "$CORE" == 0 ]]; then
+  check_prereqs
+  ./bootstrap --art
+  .venv/bin/python engine/artcheck.py
+  exit
+fi
+ART=0
 
 if [[ "$HAS_FLAGS" -eq 0 ]]; then
   if [[ ! -t 0 ]]; then
@@ -89,13 +104,13 @@ if [[ "$HAS_FLAGS" -eq 0 ]]; then
   echo "Core prerequisites detected (ffmpeg, ffprobe, node, npm)."
   echo ""
   echo "Choose how you want to set up Graphy Studio:"
-  echo "  1) Full Studio (Recommended) — Core + AI models (~678 MB) + CC0 sounds (~93 MB) + Motion libraries"
-  echo "  2) Core Only (~fast)         — FFmpeg timeline, Remotion, HyperFrames/GSAP & QA checks"
+  echo "  1) Full Studio — Core + AI models (~678 MB) + CC0 sounds (~93 MB) + Motion libraries"
+  echo "  2) Core Only (Recommended)         — FFmpeg timeline, Remotion, HyperFrames/GSAP & QA checks"
   echo "  3) Custom                    — Pick individual packs step by step"
   echo "  4) Exit without installing"
   echo ""
-  read -r -p "Select [1-4] (default 1): " choice
-  choice="${choice:-1}"
+  read -r -p "Select [1-4] (default 2): " choice
+  choice="${choice:-2}"
   case "$choice" in
     1) CORE=1; WITH_AI=1; WITH_SFX=1; WITH_LIBS=1 ;;
     2) CORE=1 ;;
@@ -132,8 +147,12 @@ else
   fi
 fi
 
-[[ "$CORE" -eq 1 ]] && ./bootstrap --core
-[[ "$WITH_AI" -eq 1 ]] && ./bootstrap --models-only && ./setup-extras --ocr-only
+check_prereqs
+./bootstrap --core
+if [[ "$WITH_AI" == 1 ]]; then
+  ./bootstrap --models-only
+  ./setup-extras --ocr-only
+fi
 [[ "$WITH_SFX" -eq 1 ]] && ./setup-extras --audio-only
 [[ "$WITH_LIBS" -eq 1 ]] && ./bootstrap --libs
 

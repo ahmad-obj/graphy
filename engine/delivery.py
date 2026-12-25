@@ -16,7 +16,6 @@ def plan_checks(path):
     for n,s in enumerate(shots,1):
         seconds=round(s['seconds']*fps)/fps
         cuts.append(cuts[-1]+seconds)
-        if seconds<=0 or s.get('in',0)<0 or not .5<=s.get('speed',1)<=2:issues.append([n,'invalid timing'])
         if 'time_map' in s:
             from changes import validate_curve
             try:validate_curve(s['time_map'],s['seconds'])
@@ -25,11 +24,6 @@ def plan_checks(path):
             points=s['focus_keys']
             if not points or any(not 0<=x<=1 or not 0<=t<=seconds+.001 for t,x in points) or any(b[0]<=a[0] for a,b in zip(points,points[1:])):
                 issues.append([n,'invalid crop keys'])
-        for mask in s.get('masks',[]):
-            try:
-                x,y,w,h=mask['rect'];a,b=mask['range']
-                if not (0<=a<b<=seconds+.001 and 0<=x<x+w<=1 and 0<=y<y+h<=1):raise ValueError()
-            except (ValueError,TypeError,KeyError):issues.append([n,'invalid mask'])
         if n>1 and s.get('src')==shots[n-2].get('src') and s.get('in',0)==shots[n-2].get('in',0):
             issues.append([n,'review repeated source start'])
     for item in data.get('audio',[]):

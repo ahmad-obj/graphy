@@ -9,7 +9,7 @@ while [[ -L "$SOURCE" ]]; do
   [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
 done
 GRAPHY_ROOT="$(cd -P "$(dirname "$SOURCE")" && pwd)"
-export GRAPHY_CALLER_PWD="$PWD"
+
 cd "$GRAPHY_ROOT"
 
 find_browser() {
@@ -56,9 +56,12 @@ Graphy Studio — AI video editing, motion graphics, sound & QA harness
 
 Setup & Diagnostics:
   ./setup                               Interactive installation wizard (--core | --all | --yes)
+  ./studio artcheck                     Check the lightweight design renderer
   ./studio doctor [--deep] [--strict]   Check local binaries, packages, and optional AI models
 
 Project & Direction:
+  ./studio start NAME DIR               Copy a starter (meridian, drift, helix, cut, cards, press, stage)
+  ./studio draw DIR [--still SEC]       Render a copied Python design to MP4 or PNG
   ./studio init DIR                     Scaffold a fresh project workspace (edit.json, brief.md, review.md)
   ./studio brief "INTENT..."            Route by format/genre and checklist
   ./studio decision TOPIC               Editorial/motion decision card (rhythm, camera, type, color, ...)
@@ -72,6 +75,8 @@ Footage & Scouting:
   ./studio scout [--scan] QUERY FILE [START LEN STEP WORDS.json]
   ./studio visual "QUERY" FILE...       CLIP semantic frame search (requires AI models)
   ./studio mark FILE START END LABEL    Save verified local timestamp observation
+  ./studio study-dir DIR [S|I|Y|V]      Sample an authorized reference folder
+  ./studio note ID IN OUT TAGS SEEN USE Save a searchable observation (seconds)
 
 Edit, Reframe, Track & Composite:
   ./studio preview|export EDIT [FIRST LAST]
@@ -109,16 +114,28 @@ fi
 if [[ "$cmd" == "doctor" ]]; then
   shift
   if [[ -x "$GRAPHY_ROOT/.venv/bin/python" ]]; then
-    exec "$GRAPHY_ROOT/.venv/bin/python" readiness.py "$@"
+    exec "$GRAPHY_ROOT/.venv/bin/python" engine/readiness.py "$@"
   elif command -v python3 >/dev/null 2>&1; then
-    exec python3 -B readiness.py "$@"
+    exec python3 -B engine/readiness.py "$@"
   fi
   echo "Missing Python interpreter. Run ./setup first." >&2
   exit 2
 fi
 
+if [[ "$cmd" == decision || "$cmd" == brief || "$cmd" == refs || "$cmd" == recipe ]]; then
+  py=.venv/bin/python
+  [[ -x "$py" ]] || py=python3
+  if [[ "$cmd" == decision ]]; then shift; exec "$py" engine/guide.py "$@"; fi
+  exec "$py" engine/editor.py "$@"
+fi
+
 if [[ ! -x "$GRAPHY_ROOT/.venv/bin/python" && ! "$cmd" =~ ^(film|bake|remotion|hyperframes|opus)$ ]]; then
   echo "Missing project Python environment (.venv). Run ./setup (or ./setup --core --yes) first." >&2
+  exit 2
+fi
+
+if [[ -f .venv/.graphy-art-only && ! "$cmd" =~ ^(draw|artcheck|start|init|bake)$ ]]; then
+  echo "Only the art profile is installed. Run ./setup --core --yes for $cmd." >&2
   exit 2
 fi
 
@@ -137,12 +154,20 @@ need_browser() {
 }
 
 case "$cmd" in
-  cards|explore|breakdown|look|strip|desk|coverage|facets)
+  cards|explore|breakdown|desk|study)
     if [[ ! -f library/studies.tsv ]]; then
-      echo "No local study index found (library/studies.tsv). Index your own authorized media with './studio study-dir DIR' or use './studio brief' and './studio decision'." >&2
+      echo "No local study index found (library/studies.tsv). Use ./studio study-dir DIR and ./studio note ID IN OUT TAGS SEEN USE or use './studio brief' and './studio decision'." >&2
       exit 2
     fi
     ;;
+  similar|visual|look|align|scan|select)
+    case "$cmd" in
+      similar) model=models/search/model_quantized.onnx ;;
+      look|visual) model=models/clip/vision_model_quantized.onnx ;;
+      align) model=models/ctc/model.onnx ;;
+      scan|select) model=models/ocr/eng.traineddata ;;
+    esac
+    [[ -s "$model" ]] || { echo "Missing $model. Run ./setup --with-ai." >&2; exit 2; } ;;
   stage)
     need blender stage; need node stage; need ffmpeg stage ;;
   film)
@@ -172,25 +197,31 @@ case "$cmd" in
 esac
 
 case "$cmd" in
-  stage) shift; exec .venv/bin/python stage.py "$@" ;;
+  artcheck) exec .venv/bin/python engine/artcheck.py ;;
+  start) shift; exec .venv/bin/python engine/start.py "$@" ;;
+  draw)
+    shift
+    [[ $# -ge 1 && -f "$1/design.py" ]] || { echo "Use draw DIR on a trusted design created by studio start." >&2; exit 2; }
+    design="$1/design.py"; shift
+    exec .venv/bin/python "$design" "$@" ;;
+  stage) shift; exec .venv/bin/python engine/stage.py "$@" ;;
   scope|comparecut|soften|spot|attach|layer|style|sidecar|grade|compare|trace|applytrack|duck|repair|matchlevel|accents|ripple|stabilize)
     export OMP_NUM_THREADS=2 OPENCV_FOR_THREADS_NUM=2 OPENBLAS_NUM_THREADS=1
-    exec .venv/bin/python operations.py "$@"
+    exec .venv/bin/python engine/operations.py "$@"
     ;;
-  mark) shift; exec .venv/bin/python marks.py "$@" ;;
+  mark) shift; exec .venv/bin/python engine/marks.py "$@" ;;
   scout)
     shift
     export OMP_THREAD_LIMIT=1 OPENBLAS_NUM_THREADS=1 OPENCV_FOR_THREADS_NUM=2
-    exec .venv/bin/python scout.py "$@"
+    exec .venv/bin/python engine/scout.py "$@"
     ;;
-  facets) shift; exec .venv/bin/python facets.py "$@" ;;
-  coverage) shift; exec .venv/bin/python study_audit.py "$@" ;;
-  breakdown) shift; exec .venv/bin/python breakdown.py "$@" ;;
-  refcheck) shift; exec .venv/bin/python refmedia.py "$@" ;;
-  decision) shift; exec .venv/bin/python guide.py "$@" ;;
-  align) shift; exec .venv/bin/python align.py "$@" ;;
-  cuecheck) shift; exec .venv/bin/python cuecheck.py "$@" ;;
-  study-dir) shift; exec .venv/bin/python study.py "$@" ;;
+  facets) shift; exec .venv/bin/python engine/facets.py "$@" ;;
+  coverage) shift; exec .venv/bin/python engine/study_audit.py "$@" ;;
+  breakdown) shift; exec .venv/bin/python engine/breakdown.py "$@" ;;
+  refcheck) shift; exec .venv/bin/python engine/refmedia.py "$@" ;;
+  align) shift; exec .venv/bin/python engine/align.py "$@" ;;
+  cuecheck) shift; exec .venv/bin/python engine/cuecheck.py "$@" ;;
+  study-dir) shift; exec .venv/bin/python engine/study.py "$@" ;;
   bake) shift; exec node motion/bake.mjs "$@" ;;
   opus)
     shift
@@ -211,6 +242,6 @@ case "$cmd" in
     exec remotion render motion/index.jsx Graphy "$@" --browser-executable="$BROWSER_BIN" --concurrency=2
     ;;
   *)
-    exec .venv/bin/python editor.py "$@"
+    exec .venv/bin/python engine/editor.py "$@"
     ;;
 esac

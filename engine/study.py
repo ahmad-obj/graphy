@@ -8,7 +8,10 @@ from PIL import Image, ImageDraw
 root = Path('projects/references')
 
 def sources(folder=None, prefix='S'):
-    target = Path(folder or os.environ.get('GRAPHY_STUDY_DIR', '')).expanduser()
+    folder = folder or os.environ.get('GRAPHY_STUDY_DIR')
+    if not folder or prefix not in ('I','Y','S','V'):
+        raise ValueError('Use study-dir FOLDER [S|I|Y|V]')
+    target = Path(folder).expanduser()
     if not str(target) or not target.is_dir():
         raise ValueError('Supply a local folder of authorized reference videos: ./studio study-dir /path/to/clips [PREFIX]')
     for i, p in enumerate(sorted(f for f in target.rglob('*') if f.suffix.lower() in ('.webm', '.mkv', '.mp4', '.mov'))):
@@ -24,7 +27,7 @@ def analyze(item):
         old = json.loads(stats.read_text())
         if old['source'] == stamp(p):
             return
-        if old.get('sha256'):
+        if old.get('sha256') or old['source'][0] != stamp(p)[0]:
             raise ValueError(f'{key} is pinned. Run ./studio refcheck FOLDER before reindexing.')
     d = video_duration(p)
     w, h = 192, 108
@@ -32,6 +35,7 @@ def analyze(item):
     raw = sp.check_output(flags + ['-vf', f'fps=5,scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'])
     rgb = np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3)
     frames = len(rgb)
+    if not frames:raise ValueError(f'No 5 fps samples for {p}')
     indices = np.linspace(0, frames - 1, 12, dtype=int)
     sheet = Image.new('RGB', (w * 4, (h + 16) * 3))
     draw = ImageDraw.Draw(sheet)
@@ -73,6 +77,7 @@ if __name__ == '__main__':
     folder = sys.argv[1] if len(sys.argv) > 1 else None
     prefix = sys.argv[2] if len(sys.argv) > 2 else 'S'
     items = list(sources(folder, prefix))
+    if not 1 <= len(items) <= 99:sys.exit('Choose 1–99 video files per prefix')
     for k, p in items:
         print(k, round(video_duration(p), 2), p.stem[:65], flush=True)
     with cf.ThreadPoolExecutor(2) as pool:

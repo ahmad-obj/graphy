@@ -7,7 +7,7 @@ description: Run preflight, delivery audits, A/B cut comparisons, and creative c
 
 ## Automated Checks
 1. **Before rendering:** `./studio preflight EDIT.json` — catches missing media, out-of-range cuts, truncated title/reveal holds, invalid masks, and bad SRT timing.
-2. **After rendering:** `./studio delivery EDIT.json MASTER.mp4 [REF_AUDIO EXPECTED_MS]` — decodes streams, measures black/freeze/silence/loudness/true peak/phase cancellation, verifies sync, and flags `viewer_windows` (opening, shortest cut, repetition runs, ending).
+2. **After rendering:** `./studio delivery EDIT.json MASTER.mp4 [REF_AUDIO EXPECTED_MS]` — decodes streams, measures black/freeze/silence/loudness/true peak/phase cancellation, estimates sync when a suitable reference is supplied, and flags `viewer_windows` (opening, shortest cut, repetition runs, ending).
 3. **Compare revisions:** `./studio comparecut BEFORE.mp4 AFTER.mp4 T1 T2 ...` — generates stacked frame sheets and audio stream checks.
 
 ## Human / Visual Audit (Cannot Be Automated)

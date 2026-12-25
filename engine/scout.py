@@ -43,7 +43,7 @@ def build(file,start,length,step):
     source=identity(file)
     import inspect
     recipe=hashlib.sha256(''.join(inspect.getsource(fn) for fn in (build,shrink,encode)).encode()).hexdigest()
-    deps=[stamp(p) if Path(p).exists() else None for p in ['perception.py','vision.py',FACE,MODEL,'research/ocr.sha256',*sorted(ROOT.glob('*'))]]
+    deps=[stamp(p) if Path(p).exists() else None for p in ['engine/perception.py','engine/vision.py',FACE,MODEL,'research/ocr.sha256',*sorted(ROOT.glob('*'))]]
     out=cache(['scout',recipe,source,start,length,step,deps],'.scout')
     path=out/'samples.json'
     if path.exists():

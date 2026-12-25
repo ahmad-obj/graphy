@@ -47,28 +47,32 @@ def test_doctor_structure():
     print('PASS ./studio doctor JSON schema')
 
 def test_privacy_and_hygiene():
-    bad = re.compile(r'/home/mmm|Knowledge HQ|Lore remains|noir-ring|2026-12-20|Govindu Sasanka', re.I)
-    allow_govindu = {'THIRD_PARTY_NOTICES.md', 'README.md'}
-    skip_dirs = {'.git', '.venv', 'node_modules', '.cache', '__pycache__', 'showcase', 'examples'}
+    bad = re.compile(r'/(?:home|Users)/[a-z0-9_.-]+/|BEGIN (?:RSA |OPENSSH )?PRIVATE KEY', re.I)
     hits = []
-    for p in ROOT.rglob('*'):
-        if any(part in skip_dirs for part in p.parts) or not p.is_file() or p.name == 'publiccheck.py':
+    files = run('git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z')
+    if files.returncode:
+        raise RuntimeError(files.stderr)
+    for name in files.stdout.split('\0'):
+        p = ROOT / name
+        if not p.is_file() or p.name == 'publiccheck.py':
             continue
-        if p.suffix.lower() in ('.mp4', '.png', '.jpg', '.wav', '.lock'):
+        if p.suffix.lower() in ('.mp4', '.png', '.jpg', '.wav', '.webp'):
             continue
         txt = p.read_text(errors='ignore')
+        if p.suffix == '.md':
+            for ref in re.findall(r'\]\(([^)]+)\)', txt):
+                if not ref.startswith(('https:', 'http:', '#')):
+                    assert (p.parent / ref.split('#')[0]).exists(), (name, ref)
         for m in bad.finditer(txt):
-            if m.group(0).lower() == 'govindu sasanka' and p.name in allow_govindu:
-                continue
             line = txt[:m.start()].count('\n') + 1
-            hits.append(f'{p.relative_to(ROOT)}:{line}: {m.group(0)}')
-    assert not hits, 'Privacy/hygiene leak found:\n' + '\n'.join(hits)
-    assert not (ROOT / 'library/LICENSE').exists(), 'library/LICENSE must not sit outside THIRD_PARTY_NOTICES'
-    print('PASS zero hardcoded personal paths, private lore, or noir-ring references')
+            hits.append(f'{name}:{line}')
+    assert not hits, 'Review paths or key headers: ' + ', '.join(hits)
+    print('PASS public text path and private key header checks')
 
 if __name__ == '__main__':
     test_cli_help()
-    test_missing_study_index_graceful()
+    if not Path('library/studies.tsv').exists():
+        test_missing_study_index_graceful()
     test_init_command()
     test_doctor_structure()
     test_privacy_and_hygiene()

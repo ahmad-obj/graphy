@@ -1,171 +1,94 @@
 # Graphy Studio
 
-**An AI-native video editing, motion graphics, sound mixing, and delivery QA harness.**
+**Give your coding agent a local motion studio.** Start with a brief, render a frame, then revise the shot without rebuilding the pipeline.
 
-Graphy pairs **five focused agent skills** with a **deterministic `./studio` CLI** uniting FFmpeg, Remotion, HyperFrames + GSAP, Three.js, Blender Cycles, and local ONNX/Whisper/Kokoro models—so modern AI agents (Astra 6.3, Sonnet 5.6, Claude, Codex, Antigravity) spend tokens on story, timing, and visual taste instead of guessing FFmpeg flags or frame math.
+[![Three original Graphy animations showing a mountain poster, a machined watch dial and a rotating particle helix](showcase/editions/reel.webp)](showcase/editions/reel.mp4)
 
----
+[Watch the reel](showcase/editions/reel.mp4) · [Browse all films](showcase/README.md) · [Copy a prompt](docs/prompts.md) · [Open the agent skill](SKILL.md)
 
-## Proof & Showcase Works
+Graphy pairs a small instruction file with a working studio on disk. Your agent can copy a scene, find a shot, edit a JSON timeline and render a draft with the same commands you use. The editable files stay in your project. A revision can be as small as changing one line of copy.
 
-Real vertical ads, product motion iterations, social recuts, and voice-led tutorials built with Graphy (rendered previews in [`showcase/`](showcase/README.md)):
+## Make your first piece
 
-| Work | Preview | What It Shows |
-|---|---|---|
-| **Midnight (Urdu E-Commerce Reel)** | [Watch `midnight-v2.mp4`](showcase/weberaise/midnight-v2.mp4) | 55.9s 9:16 narrative with custom UI mockups, comic callouts, sound cues & synced captions |
-| **Weberaise • Waqt v2 & Short** | [60s Full](showcase/weberaise/weberaise-waqt-v2.mp4) · [20s Cutdown](showcase/weberaise/weberaise-short.mp4) | Timed chat choreography, Roman Urdu type, and multi-format social cutdowns |
-| **Weberaise • Clean vs Review** | [Clean](showcase/weberaise/weberaise-clean.mp4) · [Subtitled](showcase/weberaise/weberaise-review.mp4) | Multi-variant delivery sharing one mastered audio mix |
-| **City Pulse • Express Recut** | [Before](showcase/pilots/city-pulse-before.mp4) → [8s After](showcase/pilots/city-pulse-express.mp4) | Hook-first 8s recut with 4-frame wipe & 1-beat music drop ([sheet](showcase/pilots/city-pulse-review.jpg)) |
-| **ORBIT • Concept Rebuild** | [v1](showcase/pilots/orbit-v1.mp4) → [v2](showcase/pilots/orbit-v2.mp4) | Iterating from a static dial swap to an 80 BPM gravity-reactive spot ([sheet](showcase/pilots/orbit-v2-review.jpg)) |
-| **One Beat Out (Tutorial)** | [Watch `one-beat-out.mp4`](showcase/pilots/one-beat-out.mp4) | Offline Kokoro TTS + captured [`beat.html`](beat.html) controls + A/B beat comparison |
-
----
-
-## Why Use Graphy
-
-- **Token-lean for modern AI models:** Uses progressive disclosure (`SKILL.md` → 5 specialist skills) and structured JSON reports instead of bloated boilerplate prompts.
-- **Deterministic & non-destructive:** Source clips stay untouched; every edit writes sibling timelines (`edit.json` v2), SHA-256 `manifest`/`relink` records, and cached regional draft previews.
-- **All-in-one local stack:** Cut, reframe (`9:16`, `16:9`, `4:5`, `1:1`), track patches with polygon foreground holdouts, grade, style ASS captions, render Remotion/GSAP/Blender alpha passes, align speech, duck music, and run automated delivery audits—100% locally.
-
----
-
-## Prerequisite & Companion Skills
-
-Graphy bundles its own editorial/motion/sound/QA skills (`skills/graphy-*`, linked under `.agents/skills/`) and installs core rendering packages via `./setup`.
-
-### Built-In Capabilities
-| Engine / Library | Role in Graphy | Setup Option |
-|---|---|---|
-| **FFmpeg / ffprobe + OpenTimelineIO** | Timeline assembly, regional cache, color grade, ASS captions, LUFS/peak/black/freeze QA | Core (required) |
-| **Remotion 4 + React 19 + Three.js / R3F** | Deterministic frame-based motion graphics & 3D React scenes | Core (`npm`) |
-| **HyperFrames + GSAP 3.15** | HTML/CSS/DOM kinetic typography & timeline motion (`motion/html/`) | Core (`npm`) |
-| **Blender (`./studio stage`)** | Headless Cycles straight-alpha 3D passes (`pass.mov` + PNG sequence + `StagePass.jsx`) | System Blender 5.2+ |
-| **Local AI Stack** | Kokoro TTS, Whisper `tiny.en`, CLIP visual search, wav2vec2 CTC alignment, MiniLM, YuNet, Tesseract OCR | Optional (`--with-ai`, ~678 MB) |
-| **CC0 Sound Packs** | 1,450 Kenney/OpenGameArt SFX + 13 Freesound ambient previews | Optional (`--with-sfx`, ~93 MB) |
-| **Opus Motion & Video Shotcraft** | 616 parameterized Remotion motions, 33 recipes, and 124 shot cards | Optional (`--with-libs`, ~92 MB) |
-
-### Recommended Companion Skills (Optional)
-If your AI agent supports external skill packs, pair Graphy with dedicated syntax skills when writing heavy custom motion code:
-- **GSAP skills** (`gsap-core`, `gsap-timeline`, `gsap-plugins`) for DOM/SVG motion
-- **Remotion / HyperFrames skills** for React/HTML video compositions
-- **Three.js / React Three Fiber skills** and **Blender skills** for custom 3D shaders and geometry
-- **Opus Motion** (`library/opus/.claude/skills/opus-motion`) and **Video Shotcraft** (`library/shotcraft/SKILL.md`) installed automatically when you pick `--with-libs`
-
----
-
-## Installation Guide
-
-### 1. System Prerequisites
-
-**Ubuntu / Debian Linux:**
-```sh
-sudo apt update && sudo apt install -y ffmpeg nodejs npm python3.12 python3.12-venv curl git fonts-dejavu-core
-# Optional: Chromium (for Remotion/HyperFrames/Opus), Tesseract (for OCR), Blender (for 3D stage)
-sudo apt install -y chromium tesseract-ocr libtesseract5
-```
-*(Install [`uv`](https://docs.astral.sh/uv/) if you want ultra-fast Python lock syncing; otherwise `./setup` falls back to standard `pip`.)*
-
-**macOS (Homebrew):**
-```sh
-brew install ffmpeg node python@3.12 uv font-dejavu
-# Optional: Chrome/Chromium, Tesseract, Blender
-brew install --cask google-chrome blender
-brew install tesseract
-```
-*(On Linux/macOS, ensure DejaVu Sans or another font is installed—you can override the default caption font anytime via `GRAPHY_FONT="Inter"` and browser path via `GRAPHY_BROWSER=/path/to/chrome`.)*
-
-### 2. Clone & Run the Interactive Setup Wizard
+Start with Bash, FFmpeg with libx264, ffprobe, DejaVu fonts, and either uv or Python 3.12 with venv and pip. Linux is the tested target. Use WSL for Windows. Other platforms may need different binaries or wheels.
 
 ```sh
-git clone https://github.com/ahmad-obj/graphy.git
+git clone --depth 1 https://github.com/ahmad-obj/graphy.git
 cd graphy
-./setup
+./setup --art
+./studio start drift projects/poster
+./studio draw projects/poster --still 4
 ```
 
-When you run `./setup` in a terminal, a quick wizard asks what you want to install:
-1. **Full Studio (Recommended):** Core + AI models (~678 MB) + CC0 sounds (~93 MB) + Opus & Shotcraft (~92 MB)
-2. **Core Only (~fast):** FFmpeg timeline, Remotion, HyperFrames/GSAP, and QA checks
-3. **Custom:** Pick individual packs (`[Y/n]`) step by step
-
-**For scripts or AI agents (non-interactive flags):**
-```sh
-./setup --core --yes      # Fast core editing & motion only
-./setup --all --yes       # Everything: Core + AI models + CC0 sounds + Opus/Shotcraft
-./setup --with-ai --yes   # Core + local AI models
-./setup --check           # Inspect what's installed without downloading anything
-```
-
-### 3. Verify Installation
+Open **projects/poster/art.png**. Change the title and accent in **projects/poster/settings.json**, then run the following to render **art.mp4**.
 
 ```sh
-./studio doctor           # Quick check of binaries, packages & optional packs
-./studio doctor --deep    # Full check including SHA-256 verification of installed models
+./studio draw projects/poster
 ```
 
----
+Use `--name v2` for a fresh output. The art install needs just two Python packages. It runs without a browser, Node, a GPU, model weights or an API key. The agent you choose may have its own requirements.
 
-## 5-Minute Quickstart
+| Start with | Make | Edit |
+|---|---|---|
+| [Drift](showcase/editions/drift.mp4) | A travel print with layered parallax | [Landscape, typography and color](templates/drift) |
+| [Meridian](showcase/editions/meridian.mp4) | A product spot with a macro reveal | [Dial, reflections and hands](templates/meridian) |
+| [Helix](showcase/editions/helix.mp4) | A square science ident | [Particle field and camera](templates/helix) |
+| [City Pulse before](showcase/pilots/city-pulse-before.mp4) → [after](showcase/pilots/city-pulse-express.mp4) | See a social recut | [Inspect the change](showcase/pilots/city-pulse-review.jpg) |
 
-### Try the Included Example
+The three new studies have runnable source. The [production archive](showcase/README.md) also includes a voice-led tutorial and vertical ads.
+
+## Give an agent the controls
+
+Open this checkout in your coding agent. Point it at [SKILL.md](SKILL.md). Graphy includes [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) and project skill links under .agents/skills. Discovery varies by client. Try this after the art install.
+
+> Use Graphy to create a silent six-second launch film for a fictional watch called Aster. Copy meridian into projects/aster, change the copy and accent, and show the watch face before revealing the name. Inspect the first frame, reveal and final hold. Deliver the movie, a poster and the editable files.
+
+<details>
+<summary>Use one installation from several workspaces</summary>
+
+Keep this checkout at a stable path. Run **one** command from Graphy to write a small pointer into a skills directory your agent reads.
+
 ```sh
-./studio preflight examples/cut/edit.json
-./studio preview examples/cut/edit.json
+python3 engine/connect.py "$HOME/.agents/skills"
+# Or for Claude Code
+python3 engine/connect.py "$HOME/.claude/skills"
 ```
 
-### Start a New Project
+This creates only graphy-studio/SKILL.md in the chosen directory. It refuses to replace an existing folder. Reload your agent as needed. The pointer records the absolute checkout path. If you move Graphy, update the pointer. To disconnect, remove just the generated pointer you created. The agent needs permission to read the checkout, write its project and access any footage you specify.
+
+</details>
+
+## Edit footage
+
+Core adds the Python editing and analysis stack plus Node tooling. Install Node 24 and npm first. Allow several GB for dependencies, downloads and render caches. Add Chromium or Chrome for browser renders, Blender for 3D, fontconfig and FFmpeg with subtitles and drawtext for caption work. See [setup details](docs/setup.md).
+
 ```sh
-./studio init projects/my-reel
-# Or seed directly from raw clips:
-./studio new projects/my-reel /path/to/clip1.mp4 /path/to/clip2.mp4
+./setup --core --yes
+./studio start cut projects/first
+./studio preflight projects/first/edit.json
+./studio preview projects/first/edit.json
+./studio export projects/first/edit.json
+./studio delivery projects/first/edit.json projects/first/master-1-end.mp4
 ```
 
-### Use as an AI Agent Skill
-1. Install or point your coding agent (Antigravity, Claude Code, Codex, Cursor) to this repository—it auto-discovers [SKILL.md](SKILL.md) and `.agents/skills/graphy-*`.
-2. Paste [STARTER.md](STARTER.md) with your brief and media paths.
-3. Let the agent edit, generate motion, run `./studio preflight`, inspect `./studio preview`, iterate with `./studio scope`, and finish with `./studio export` + `./studio delivery`.
+That renders the included **6.5-second, three-shot** example. Later exports get versioned names. Pass the path printed by export to delivery. The report flags technical issues and points to moments worth watching. Review the actual cut before signing off.
 
----
+For your own footage, run `./studio new projects/story "/absolute/path/to/video.mp4"`. Edit trim points in edit.json. Save changes alongside the original and use `./studio scope OLD.json NEW.json` to find the affected shots. A crop, title or timing change can then be reviewed in context.
 
-## Key Commands
+## How the studio fits together
 
-| Job | Commands |
+| Need | Entry point |
 |---|---|
-| **Setup & Health** | `./setup` · `./studio doctor [--deep] [--strict]` |
-| **Direction & Init** | `./studio init DIR` · `./studio brief "INTENT"` · `./studio decision TOPIC` |
-| **Footage & Search** | `./studio prepare FILE...` · `inspect` · `scenes` · `beats` · `scan` · `select` · `scout` · `visual` · `mark` |
-| **Edit & Reframe** | `./studio new` · `preview` · `export` · `swap` · `insert` · `multicam` · `variant` · `portrait` · `ripple` · `stabilize` · `scope` |
-| **Track & Composite** | `./studio trace` · `applytrack` · `attach` · `layer` · `grade` · `compare` |
-| **Motion & 3D** | `./studio stage` · `film` · `bake` · `remotion` · `hyperframes` · `opus` · `recipe` |
-| **Audio & Captions** | `./studio voice` · `words` · `captions` · `style` · `sidecar` · `align` · `cuecheck` · `dialogue` · `duck` · `repair` · `spot` |
-| **QA & Relink** | `./studio preflight` · `audit` · `delivery` · `comparecut` · `review` · `manifest` · `relink` |
+| Choose an approach | `./studio brief "vertical product ad"` · 24 routes |
+| Resolve a specific issue | `./studio decision hierarchy` · 20 worked decisions |
+| Copy a complete starting point | [Seven starters](STARTER.md) including Remotion, GSAP and Blender |
+| Cut, reframe, track, layer, caption or mix | [Command guide](WORKFLOWS.md) · [Detailed examples](docs/techniques.md) |
+| Study authorized clips locally | [Reference workflow](skills/graphy-references/SKILL.md) |
+| Diagnose or restore a project | [Setup](docs/setup.md) · [Backup and relinking](RECOVERY.md) |
+| Inspect the design decisions or contribute | [Release review](docs/review.md) · [Integration checks](benchmarks/INTEGRATION.md) |
 
-See [WORKFLOWS.md](WORKFLOWS.md) for JSON schemas (`edit.json` v2) and full parameter examples, [benchmarks/STAGE.md](benchmarks/STAGE.md) for Blender 3D passes, and [RECOVERY.md](RECOVERY.md) for backups and troubleshooting.
+**Local by default.** Installs fetch dependencies. Optional packs include model weights, sound libraries and shot references. Normal timeline and art renders run locally. An external agent or third-party tool may have its own network behavior. Keep footage under ignored projects/, and review what you share.
 
----
+Graphy targets SDR workflows. Automated tracking, speech timing, loudness and visual rankings need human review. OTIO export carries picture cuts only. Graphy does not grant rights to third-party footage, voices, fonts or branding.
 
-## Repository Layout
-
-```text
-.
-├── SKILL.md                  # Root AI skill router (low-token progressive disclosure)
-├── STARTER.md                # Copy-paste production brief prompt
-├── WORKFLOWS.md              # CLI workflows and edit.json v2 schema
-├── RECOVERY.md               # Diagnostics, backups, manifest/relink & recovery
-├── setup / bootstrap         # Interactive wizard + SHA-256 verified installer
-├── studio                    # Portable CLI dispatcher
-├── skills/                   # 5 domain skills (graphy-edit, motion, sound, references, review)
-├── .agents/skills/           # Agent auto-discovery symlinks
-├── motion/                   # Remotion, HyperFrames/GSAP & Blender stage starter templates
-├── library/                  # Genre routes, profiles, catalog indexes & study templates
-├── research/                 # Pinned model hashes & CC0 sound manifests
-├── showcase/                 # Rendered proof previews (Weberaise + Studio pilots)
-├── examples/                 # Minimal runnable smoke project
-└── benchmarks/               # Self-contained regression & integration tests
-```
-
----
-
-## License & Attributions
-
-- Graphy Studio is released under the [MIT License](LICENSE) (`Copyright (c) 2026 ahmad-obj`).
-- Third-party motion libraries, CC0 sound packs, and local AI model licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT license for Graphy code](LICENSE) · [Dependency and showcase notices](THIRD_PARTY_NOTICES.md)

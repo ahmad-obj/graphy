@@ -2,7 +2,7 @@
 
 ## Health Checks
 Run `./studio doctor` for a quick local inventory, or `./studio doctor --deep` to verify Python/Node lockfile versions, browser availability, OCR initialization, and SHA-256 hashes of all 16 pinned model files.
-- Use `./studio doctor --deep --strict` in CI or after fresh setup (exits `0` only if all core + optional packs are present and valid).
+- Use `./studio doctor --deep --strict` for full installations (exits `0` only if all core + optional packs are present and valid).
 
 ## Protect & Relink Projects
 1. Before moving source media across folders or machines:

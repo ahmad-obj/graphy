@@ -29,7 +29,7 @@ def main():
     scale = min(1,480/max(w,h)) if args.quality=='draft' else 1
     size = [max(1,round(n*scale)) for n in (w,h)]
     version = run('blender','--version').splitlines()[:6]
-    deps = {s:digest(Path(s)) for s in ('stage.py','motion/stage.py','motion/bake.mjs','motion/score.mjs')}
+    deps = {s:digest(Path(s)) for s in ('engine/stage.py','motion/stage.py','motion/bake.mjs','motion/score.mjs')}
     meshes = {}
     for obj in spec['objects']:
         if 'obj' in obj:

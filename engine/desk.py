@@ -133,3 +133,27 @@ def timing(key, start, end):
 
 if __name__ == '__main__':
     build()
+
+def note(key, start, end, tags, observation, principle):
+    """Append one measured study window without touching existing annotations."""
+    from refmedia import available
+    data = metrics(key)
+    if not available(key):
+        raise ValueError('Source changed. Run ./studio refcheck FOLDER')
+    start, end = float(start), float(end)
+    if not 0 <= start < end <= data['duration']:
+        raise ValueError('Range outside reference')
+    for value in (tags, observation, principle):
+        if not value.strip() or any(c in value for c in '\t\n\r'):
+            raise ValueError('Use nonempty single-line text without tabs')
+    span = f"{abs(start)}-{end}"
+    if 'e' in span or any(k == key and float(s.split('-')[0]) == start for k,s,*_ in cards()):
+        raise ValueError('Use a unique start in ordinary decimal seconds')
+    sheet = strip(key, start, end-start)
+    path = Path('library/studies.tsv')
+    newline = path.exists() and path.stat().st_size and not path.read_bytes().endswith(b'\n')
+    with path.open('a') as f:
+        if newline:
+            f.write('\n')
+        print(key, span, tags, observation, principle, sep='\t', file=f)
+    return sheet

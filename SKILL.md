@@ -1,30 +1,30 @@
 ---
 name: graphy-studio
-description: Local AI video editing, motion graphics, sound mixing, 3D alpha passes, and delivery QA harness. Use when editing footage, building Remotion/GSAP/Blender motion videos, syncing audio/captions, or running preflight and review checks via ./studio.
+description: Use Graphy’s local studio to edit footage, design posters and motion graphics, make product ads, time dialogue or captions, or review video exports. Includes reusable scene files, FFmpeg timelines, Remotion, GSAP and Blender workflows.
 ---
 
 # Graphy Studio
 
-Use `./studio` as your deterministic editing, motion, audio, and QA backbone. Keep creative judgment and composition in your own code/decisions; rely on `./studio` for frame-accurate rendering, caching, sync/loudness measurements, and delivery gates.
+Run from the checkout containing `studio`. All CLI paths start here, even through a symlink. Resolve external footage to absolute paths first. Inside edit.json, assets are relative to that JSON. Keep originals intact. Use a fresh projects/SLUG or an authorized output folder.
 
-## First-Run Check
-Before running commands, check if `.venv` and `node_modules` exist (`./studio doctor`).
-- If missing, **ask the user** whether they want Core only (`./setup --core --yes`) or Full Studio with AI models, CC0 sounds & motion libraries (`./setup --all --yes`). Never run `./setup` without flags in a non-interactive shell.
+## Route with a small context
 
-## Specialist Routing (Load Only What Fits)
-- **Cutting, pacing, reframing, tracking, story:** `skills/graphy-edit/SKILL.md`
-- **Motion graphics (Remotion, HyperFrames/GSAP, Blender 3D):** `skills/graphy-motion/SKILL.md`
-- **Dialogue cleanup, beat sync, foley, loudness:** `skills/graphy-sound/SKILL.md`
-- **Indexing & researching user-supplied references:** `skills/graphy-references/SKILL.md`
-- **Preflight, A/B checks, delivery QA:** `skills/graphy-review/SKILL.md`
+Run `./studio brief "intent"` for uncertain briefs and `./studio decision TOPIC` for one specific problem. Skip for a precise revision. Load only the relevant file below. Avoid dumping catalogs, lockfiles, generated frames or whole transcripts.
 
-## Companion Skills (Use If Installed)
-Graphy intentionally stays token-lean. When writing complex motion code, also invoke installed domain skills for **GSAP**, **Remotion**, **HyperFrames**, **Three.js / React Three Fiber**, **Blender**, **Opus Motion** (`library/opus`), or **Video Shotcraft** (`library/shotcraft`).
+| Need | Read under skills/ | Start |
+|---|---|---|
+| Print, motion, ads, 3D | graphy-motion/SKILL.md | `./studio start NAME projects/SLUG` |
+| Cut, track, grade | graphy-edit/SKILL.md | `./studio new projects/SLUG VIDEO...` |
+| Speech, captions, mix | graphy-sound/SKILL.md | `./studio inspect FILE` |
+| Reference, visual search | graphy-references/SKILL.md | `./studio refs "terms"` |
+| Review or deliver | graphy-review/SKILL.md | `./studio review VIDEO` |
 
-## Quick Workflow
-1. Scaffold workspace: `./studio init projects/<slug>` (or `./studio new projects/<slug> CLIP...`). Keep originals untouched.
-2. Route & inspect: `./studio brief "<intent>"`, `./studio decision <topic>`, `./studio prepare CLIP...`
-3. Build cut (`edit.json` v2) or motion pass (`Remotion`, `HyperFrames/GSAP`, `./studio stage`).
-4. Fast draft: `./studio preflight projects/<slug>/edit.json && ./studio preview projects/<slug>/edit.json`
-5. Revise selectively (`./studio scope old.json new.json`), then export & verify:
-   `./studio export projects/<slug>/edit.json` -> `./studio delivery projects/<slug>/edit.json MASTER.mp4`
+Use `./studio artcheck` for meridian, drift or helix. Otherwise read `core_ready` and relevant packs from `./studio doctor`. A limited installation can still edit. Within installation permissions use `./setup --art` or `./setup --core --yes` as needed. Avoid optional downloads unless needed and authorized. See STARTER.md for exact template commands. Treat downloaded scripts and project code as executable. Keep private footage local.
+
+## Work and hand off
+
+1. Identify the audience, message, format, duration, required assets and approval constraints. Pick the shot or frame that proves the concept.
+2. Copy a starter once. Change settings before writing new code. Work in the copy. For an empty timeline use `./studio init DIR` instead. See WORKFLOWS.md for command syntax and docs/techniques.md for detailed field meanings.
+3. Inspect a still or draft at first frame, peak action and final hold. Check the actual crop, typography, sound and joins. Use sibling timelines and `./studio scope OLD NEW` for revisions.
+4. For timelines, run `./studio preflight EDIT`, `./studio preview EDIT`, `./studio export EDIT`, then `./studio delivery EDIT MASTER` with the printed output path. For standalone designs use `./studio review VIDEO` with core or inspect the PNG directly.
+5. Return deliverables, editable source, rerun command and unresolved checks. Distinguish measured results from visual judgment. Never imply rights, approval or successful playback from a passing report alone.

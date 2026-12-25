@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Rebuild the three silent editions and the GitHub preview in a fresh directory.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+out="${1:-projects/editions}"
+mkdir -p "$(dirname "$out")"
+mkdir "$out"
+for name in drift meridian helix; do
+  ./studio start "$name" "$out/$name"
+  ./studio draw "$out/$name"
+  ffmpeg -v error -n -i "$out/$name/art.mp4" -an -c:v libx264 -crf 21 -movflags +faststart "$out/$name.mp4"
+done
+cd "$out"
+ffmpeg -v error -n -i drift.mp4 -i meridian.mp4 -i helix.mp4 \
+  -filter_complex '[0:v]scale=360:540,setsar=1[a];[1:v]crop=900:900:clip(450+230*t\,0\,700):0,scale=540:540,setsar=1[b];[2:v]scale=540:540,setsar=1[c];[a][b][c]hstack=inputs=3' \
+  -an -crf 18 -movflags +faststart reel.mp4
+ffmpeg -v error -n -i reel.mp4 -vf 'fps=12,scale=960:360' -loop 0 -c:v libwebp_anim -quality 65 reel.webp

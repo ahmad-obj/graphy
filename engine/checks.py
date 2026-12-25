@@ -42,8 +42,25 @@ def subtitle_checks(path,end):
 
 def preflight(edit):
     p=Path(edit);d=json.loads(p.read_text());fps=d.get('fps',30);total=0;issues=[];ids=set()
-    for i,s in enumerate(d['shots'],1):
+    if not isinstance(d.get('shots'),list):d['shots']=[]
+    if not d.get('shots'):issues.append(['timeline','add at least one shot'])
+    size=d.get('size',[])
+    if not isinstance(size,list) or len(size)!=2 or any(type(n)!=int or n<=0 or n%2 for n in size):
+        issues.append(['timeline','use two positive even dimensions'])
+    if type(fps)!=int or not 1<=fps<=120:
+        issues.append(['timeline','use integer fps from 1 to 120'])
+        fps=30
+    for i,s in enumerate(d.get('shots',[]),1):
+        if not isinstance(s,dict) or not s.get('src') or type(s.get('seconds')) not in (int,float) or not np.isfinite(s['seconds']) or round(s['seconds']*fps)<1:
+            issues.append([i,'specify src and at least one frame of finite duration'])
+            continue
         f=p.parent/s['src'];length=round(s['seconds']*fps)/fps
+        if s.get('in',0)<0 or not .5<=s.get('speed',1)<=2:issues.append([i,'invalid timing'])
+        for mask in s.get('masks',[]):
+            try:
+                x,y,w,h=mask['rect'];a,b=mask['range']
+                if not (0<=a<b<=length+.001 and 0<=x<x+w<=1 and 0<=y<y+h<=1):raise ValueError()
+            except (ValueError,TypeError,KeyError):issues.append([i,'invalid mask'])
         if 'id' in s:
             if s['id'] in ids:issues.append([i,'duplicate shot ID'])
             ids.add(s['id'])
@@ -63,6 +80,7 @@ def preflight(edit):
             try:validate(layer,p.parent/layer['src'],length,fps)
             except (ValueError,KeyError,TypeError,IndexError) as exc:issues.append([i,'invalid overlay '+str(exc)])
         if s.get('title'):
+            if any(issue[0]=='timeline' for issue in issues):continue
             try:fit_title(s['title'],*d['size'])
             except ValueError:issues.append([i,'title overflow'])
         if s.get('reveal',0)+s.get('hold',0)>length:issues.append([i,'reveal or reading hold truncated'])

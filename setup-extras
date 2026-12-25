@@ -16,13 +16,13 @@ install_ocr() {
     sed 's/eng\.traineddata/eng.part/' research/ocr.sha256 | $sha_cmd -c -
     mv models/ocr/eng.part models/ocr/eng.traineddata
   fi
-  .venv/bin/python -c "from perception import OCR; reader=OCR(); reader.close()" || echo "Note: OCR shared library not loaded; install system tesseract-ocr/libtesseract5 to enable OCR."
+  .venv/bin/python -c "import sys; sys.path.insert(0,'engine'); from perception import OCR; reader=OCR(); reader.close()" || echo "Note: OCR shared library not loaded; install system tesseract-ocr/libtesseract5 to enable OCR."
 }
 
 install_audio() {
   echo "[sfx] Fetching CC0 SFX & Freesound field packs..."
-  .venv/bin/python fetch_sfx.py
-  .venv/bin/python fetch_field.py
+  .venv/bin/python engine/fetch_sfx.py
+  .venv/bin/python engine/fetch_field.py
 }
 
 case "$MODE" in

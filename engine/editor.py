@@ -129,11 +129,11 @@ def render(edit,draft,first='1',last=None):
     out=root/(base+'.mp4');i=1
     while out.exists() or out.with_suffix('.json').exists():i+=1;out=root/f'{base}-v{i}.mp4'
     # Reuse only verified draft inputs. Always give the editor a separate version.
-    engine=[stamp('mix.py'),stamp(shutil.which('ffmpeg'))]
+    engine=[stamp('engine/mix.py'),stamp(shutil.which('ffmpeg'))]
     if any(s.get('title') for s in shots):engine.append(stamp(default_font()))
-    if any(isinstance(s.get('grade'),dict) for s in shots):engine.append(stamp('color_ops.py'))
+    if any(isinstance(s.get('grade'),dict) for s in shots):engine.append(stamp('engine/color_ops.py'))
     assets=[root/layer['src'] for shot in shots for layer in shot.get('layers',[])]
-    if assets:engine.append(stamp('composite.py'))
+    if assets:engine.append(stamp('engine/composite.py'))
     # A region depends on its timeline origin, even when the selected pictures match.
     offset=sum(round(s['seconds']*fps) for s in data['shots'][:int(first)-1])/fps
     total=sum(round(s['seconds']*fps) for s in shots)/fps
@@ -267,7 +267,10 @@ def main(cmd='',*args):
         return portrait(*args)
     if cmd=='delivery':
         from delivery import report
-        print(json.dumps(report(*args)));return
+        result=report(*args)
+        print(json.dumps(result))
+        if result['technical']=='fail':sys.exit(1)
+        return
     if cmd in ('swap','retime','variant','cover','manifest','relink'):
         import changes
         return getattr(changes,cmd)(*args)
@@ -280,6 +283,9 @@ def main(cmd='',*args):
     if cmd in ('brief','cards','explore'):
         import guide
         print(json.dumps(getattr(guide,cmd)(' '.join(args)),ensure_ascii=False,indent=2));return
+    if cmd=='note':
+        from desk import note
+        return print(note(*args))
     if cmd=='timing':
         from desk import timing
         return print(json.dumps(timing(*args)))
@@ -299,6 +305,7 @@ def main(cmd='',*args):
         import checks
         result=getattr(checks,cmd)(*args)
         if result is not None:print(json.dumps(result,indent=2))
+        if cmd=='preflight' and result['issues']:sys.exit(1)
         return
     if cmd in ('insert','multicam','otio','reframe'):
         import timeline
@@ -328,8 +335,7 @@ def main(cmd='',*args):
         sf.write(out,a,sr)
     elif cmd=='init':
         dest=args[0]
-        caller=os.environ.get('GRAPHY_CALLER_PWD')
-        root=P(dest) if P(dest).is_absolute() or not caller or P(caller).resolve()==P.cwd().resolve() else P(caller)/dest
+        root=P(dest).resolve()
         root.mkdir(parents=True,exist_ok=True)
         edit_file=root/'edit.json'
         if not edit_file.exists():
@@ -349,11 +355,17 @@ def main(cmd='',*args):
         words=json.loads(P(args[0]).read_text())
         print([words[max(0,i-4):i+6] for i,w in enumerate(words) if args[1].lower() in w[2].lower()][:5])
     elif cmd=='new':
-        dest,*files=args;root=P(dest);root.mkdir(parents=True)
-        save(root/'edit.json',dict(size=[1920,1080],fps=30,shots=[dict(src=os.path.relpath(f,root),seconds=math.floor(video_duration(f)*30)/30) for f in files],audio=[]))
+        dest,*files=args;root=P(dest)
+        if not files:raise ValueError('Use new DIR VIDEO...')
+        shots=[dict(id=f'clip-{i}',src=os.path.relpath(f,root),seconds=math.floor(video_duration(f)*30)/30) for i,f in enumerate(files,1)]
+        if any(s['seconds']<=0 for s in shots):raise ValueError('Clip shorter than one frame')
+        root.mkdir(parents=True)
+        main('init',str(root))
+        save(root/'edit.json',dict(version=2,size=[1920,1080],fps=30,shots=shots,audio=[]))
     elif cmd in ('preview','export'):print(render(args[0],cmd=='preview',*args[1:]))
     elif cmd=='review':review(*args)
-    else:print(__doc__)
+    else:sys.exit(f"Unknown command {cmd!r}. Run ./studio help")
 if __name__=='__main__':
     try:main(*sys.argv[1:])
-    except (ValueError,FileNotFoundError) as err:sys.exit(str(err))
+    except (ValueError,OSError,IndexError,TypeError,KeyError) as err:
+        sys.exit(f'{err}. Check command arguments in WORKFLOWS.md')

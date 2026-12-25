@@ -127,17 +127,17 @@ def inventory(deep=False):
 
     if deep:
         if 'libtesseract (optional for OCR)' not in optional and 'models/ocr/eng.traineddata' not in assets:
-            if not run([sys.executable, '-c', 'from perception import OCR; r=OCR(); r.close(); print("ok")']):
+            if not run([sys.executable, '-c', 'import sys; sys.path.insert(0, "engine"); from perception import OCR; r=OCR(); r.close(); print("ok")']):
                 optional.append('English OCR initialization')
         if Path('.venv/bin/python').is_file():
             for name in ('numpy', 'scipy', 'PIL', 'cv2', 'librosa', 'faster_whisper', 'kokoro_onnx', 'scenedetect', 'onnxruntime', 'opentimelineio'):
                 if not run([sys.executable, '-c', f'import {name}; print("ok")']):
-                    optional.append('import ' + name)
+                    core.append('import ' + name)
         if browser and not run([browser, '--version']):
             optional.append('browser version probe')
 
     core_blocked = bool(core or mismatch)
-    has_gaps = bool(optional or assets)
+    has_gaps = bool(optional or assets or any(v != "installed" for v in packs.values()))
     status = 'blocked' if core_blocked else ('limited' if has_gaps else 'ready')
     return dict(
         status=status,

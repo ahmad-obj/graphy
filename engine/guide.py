@@ -83,11 +83,18 @@ def brief(query):
     if terms(query) & {'replace', 'relink', 'typo', 'correct', 'resize', 'revise', 'trim'}:
         return dict(mode='revision', steps=['Read saved edit and isolate affected shots', 'Save sibling version and run ./studio scope OLD.json NEW.json for review ranges', 'Audit changed facts, sound and joins'])
     selected = routes(query)
-    if not Path('library/studies.tsv').is_file():
-        for route in selected:
-            route['study'] = []
+    index = Path('library/studies.tsv')
+    # IDs in the original route table belonged to a different collection.
+    # Match this checkout's notes by their content, never by ID coincidence.
+    local = cards(query) if index.exists() else []
+    for route in selected:
+        route['study'] = [row['id'] for row in local[:1]]
+    matches = {'meridian':'watch luxury dial timepiece product automatic', 'drift':'travel landscape sunrise print poster mountains nature', 'helix':'science particles research dna biotech molecule', 'cards':'kinetic explainer typography', 'press':'square type gsap', 'stage':'blender mechanism lighting alpha', 'cut':'timeline cut dialogue edit'}
+    scores = [(len(terms(query) & terms(words+' '+name)),name) for name,words in matches.items()]
+    score,name = max(scores)
     return dict(
-        mode='development' if selected else 'no route',
+        starter=f'./studio start {name} projects/SLUG' if score else None,
+        mode='development' if selected or score else 'no route',
         format_checks=['Test first frame muted, check captions and lower interface crop'] if terms(query) & {'short', 'shorts', 'vertical', 'tiktok', 'reel', 'reels', 'portrait'} else [],
         routes=selected,
         queries=[f'./studio cards {id}' for id in dict.fromkeys(k for r in selected for k in r['study'][:1])],
@@ -97,10 +104,12 @@ def semantic_scores(query, rows):
     import numpy as np, tempfile, os
     from enrich import sentence_encoder
     from editor import cache, stamp
+    if not Path('models/search/model_quantized.onnx').is_file():
+        raise FileNotFoundError('MiniLM is optional')
     embed = sentence_encoder()
     ordered = sorted(rows, key=lambda r: (r['id'], r['range_s'][0]))
     texts = [' '.join((r['tags'], r['observed'], r['try_it'])) for r in ordered]
-    target = cache(['study-notes-v1', texts, stamp('models/search/tokenizer.json'), stamp('models/search/model_quantized.onnx'), stamp('enrich.py')], '.npy')
+    target = cache(['study-notes-v1', texts, stamp('models/search/tokenizer.json'), stamp('models/search/model_quantized.onnx'), stamp('engine/enrich.py')], '.npy')
     if not target.is_file():
         matrix = np.vstack([embed(texts[i:i + 8]) for i in range(0, len(rows), 8)])
         with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as f:

@@ -1,0 +1,7 @@
+{
+  "width": 1080, "height": 1920,
+  "cards": [
+    {"frames": 64, "mode": "wave", "paper": "#172429", "ink": "#ff8546", "kicker": "01    /    SIGNAL", "title": "Find the signal."},
+    {"frames": 72, "mode": "orbit", "paper": "#d4fa74", "ink": "#172429", "kicker": "02    /    FOCUS", "title": "Follow its path."}
+  ]
+}

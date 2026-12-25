@@ -1,6 +1,8 @@
 # Graphy Operator Guide
 
-All commands run via `./studio` from the repository root (or via symlink). Source files stay untouched; keep timelines, stems, and reports inside `projects/<slug>/`.
+Run commands from Graphy. CLI paths resolve from the checkout even through a symlink. Timeline asset paths resolve beside edit.json. Source files stay untouched; keep timelines, stems, and reports inside `projects/<slug>/`.
+
+See [copyable starters](STARTER.md) and [parameter examples](docs/techniques.md). Preflight exits 1 for reported issues. Delivery exits 1 on technical failure. Manual review remains required.
 
 ## 1. Timeline Schema (`edit.json` v2)
 
@@ -108,7 +110,7 @@ See [benchmarks/INTEGRATION.md](benchmarks/INTEGRATION.md) for `attach` polygon 
 ./studio sidecar SUBTITLED.json DELIVERY.ass
 ```
 
-`captions_style.py` measures text against `GRAPHY_FONT` (default `DejaVu Sans`), balances up to 2 lines, rejects overlaps/markup, and cycles speaker colors (`Speaker: text`).
+`engine/captions_style.py` measures text against `GRAPHY_FONT` (default `DejaVu Sans`), balances up to 2 lines, rejects overlaps/markup, and cycles speaker colors (`Speaker: text`).
 
 ## 6. Motion Engines & Blender Stage
 

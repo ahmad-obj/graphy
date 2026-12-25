@@ -1,5 +1,5 @@
-.venv/
-node_modules/
+.venv
+node_modules
 .cache/
 models/
 projects/
@@ -17,3 +17,5 @@ library/opus/
 library/shotcraft/
 library/index.html
 tmp/
+benchmarks/results/
+*.part

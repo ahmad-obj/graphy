@@ -1,0 +1,23 @@
+name: Studio checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    env:
+      PYTHONPATH: engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: ./setup --art
+      - run: ./studio start drift projects/poster && ./studio draw projects/poster --still 4
+      - run: ./setup --core --yes
+      - run: ./studio doctor --deep
+      - run: bash benchmarks/check
